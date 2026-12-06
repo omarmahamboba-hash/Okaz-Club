@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useOptimistic, useState, useTransition } from "react";
 import { CheckCircle2, Circle, Download, Search } from "lucide-react";
-import { committees, departments } from "@/content/site";
+import { committees, departmentCode, departmentGroups } from "@/content/site";
 import type { MemberRecord } from "@/lib/registrations";
 import { WhatsAppIcon } from "@/components/brand";
 import { updateMemberStatus } from "../../actions";
@@ -68,8 +68,14 @@ export function MembersTable({ members }: { members: MemberRecord[] }) {
         </label>
         <select value={dept} onChange={(e) => setDept(e.target.value)} className={ctl} aria-label="التخصص">
           <option value="">كل التخصصات</option>
-          {departments.map((d) => (
-            <option key={d}>{d}</option>
+          {departmentGroups.map((g) => (
+            <optgroup key={g.label} label={g.label}>
+              {g.items.map((d) => (
+                <option key={d.name} value={d.name}>
+                  {d.code ? `${d.name} (${d.code})` : d.name}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
         <select value={com} onChange={(e) => setCom(e.target.value)} className={ctl} aria-label="اللجنة">
@@ -104,23 +110,39 @@ export function MembersTable({ members }: { members: MemberRecord[] }) {
 }
 
 function MemberRow({ m }: { m: MemberRecord }) {
-  const [pending, start] = useTransition();
-  const delivered = m.status === "card_delivered";
+  const [, start] = useTransition();
+  // تحديث فوري في الواجهة، ثم الحفظ في الخلفية
+  const [status, setStatus] = useOptimistic(m.status);
+  const delivered = status === "card_delivered";
+  const code = departmentCode(m.department);
   const msg = encodeURIComponent(`السلام عليكم ${m.fullName}، معك فريق الانتساب في نادي عكاظ الثقافي بخصوص بطاقتك (${m.id}).`);
 
   return (
-    <li className={`flex flex-wrap items-center gap-x-4 gap-y-2 p-4 sm:px-5 ${pending ? "opacity-50" : ""}`}>
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4 sm:px-5">
       <button
         type="button"
-        onClick={() => start(() => updateMemberStatus(m.id, delivered ? "pending" : "card_delivered"))}
+        onClick={() =>
+          start(async () => {
+            const next = delivered ? "pending" : "card_delivered";
+            setStatus(next);
+            await updateMemberStatus(m.id, next);
+          })
+        }
         aria-label={delivered ? "استلم البطاقة — إلغاء" : "تسليم البطاقة"}
         title={delivered ? "استلم البطاقة" : "علّم كمستلم"}
-        className={`grid size-9 shrink-0 place-items-center rounded-full transition ${delivered ? "text-[#1f8f4e]" : "text-ink/25 hover:text-brand"}`}
+        className={`grid size-10 shrink-0 touch-manipulation place-items-center rounded-full transition active:scale-90 ${delivered ? "text-[#1f8f4e]" : "text-ink/25 hover:text-brand"}`}
       >
         {delivered ? <CheckCircle2 className="size-6" /> : <Circle className="size-6" />}
       </button>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold text-ink">{m.fullName}</p>
+        <p className="flex items-center gap-2 font-semibold text-ink">
+          <span className="truncate">{m.fullName}</span>
+          {code && (
+            <span dir="ltr" className="shrink-0 rounded-md bg-brand/8 px-1.5 py-px font-mono text-[10px] font-bold tracking-wider text-brand">
+              {code}
+            </span>
+          )}
+        </p>
         <p className="truncate text-xs text-ink/50">
           <span dir="ltr" className="font-mono">
             {m.id}

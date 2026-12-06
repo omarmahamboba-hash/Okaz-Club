@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AlertCircle, ArrowLeft, Check, Download, Loader2, Share2, UserPlus } from "lucide-react";
 import { joinClub } from "./actions";
-import { club, committees, contacts, departments, levels, whatsappLink } from "@/content/site";
+import { club, committees, contacts, departmentGroups, levels, whatsappLink } from "@/content/site";
 import { membershipSchema, type FieldErrors, type JoinState, type Member } from "@/lib/membership";
 import { WhatsAppIcon } from "@/components/brand";
 import { MemberCard as MemberCardView } from "./member-card";
@@ -114,8 +114,12 @@ function FormInner({ onSuccess }: { onSuccess: (m: Member) => void }) {
               <option value="" disabled>
                 اختر
               </option>
-              {departments.map((d) => (
-                <option key={d}>{d}</option>
+              {departmentGroups.map((g) => (
+                <optgroup key={g.label} label={g.label}>
+                  {g.items.map((d) => (
+                    <option key={d.name}>{d.name}</option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </Field>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { sharePreview } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { club } from "@/content/site";
@@ -9,6 +10,7 @@ import { Avatar } from "@/components/avatar";
 export const metadata: Metadata = {
   title: "القادة",
   description: `المكتب التنفيذي لـ${club.name} للموسم ${club.season}.`,
+  ...sharePreview({ path: "/leaders", title: `قادة ${club.name}`, description: `المكتب التنفيذي للموسم ${club.season}.` }),
 };
 
 export default function LeadersPage() {

@@ -57,15 +57,54 @@ export const contacts = [
   { label: "41001438", wa: "22241001438" },
 ] as const;
 
-export const departments = [
-  "الدراسات العربية",
-  "الدراسات الإسلامية",
-  "التاريخ",
-  "الجغرافيا",
-  "اللغات الحية",
-  "الفلسفة وعلم الاجتماع",
-  "تخصص آخر",
+/** التخصصات مجمّعة كما في الكلية، مع الاختصار الرسمي حيث يوجد */
+export const departmentGroups = [
+  {
+    label: "اللغات",
+    items: [
+      { name: "العربية", code: "ARA" },
+      { name: "الفرنسية", code: "FRA" },
+      { name: "الإنجليزية", code: "ANG" },
+      { name: "اللغات الوطنية واللسانيات", code: null },
+      { name: "الإسبانية", code: null },
+      { name: "الصينية", code: null },
+      { name: "التركية", code: null },
+    ],
+  },
+  {
+    label: "العلوم الإنسانية",
+    items: [
+      { name: "التاريخ والحضارة", code: "HG" },
+      { name: "الجغرافيا", code: "HG" },
+      { name: "الفلسفة وعلم الاجتماع", code: "PH" },
+    ],
+  },
+  {
+    label: "الدراسات الإسلامية",
+    items: [
+      { name: "القرآن والحديث", code: "CH" },
+      { name: "الفكر الإسلامي", code: "PI" },
+    ],
+  },
+  {
+    label: "التخصصات المهنية",
+    items: [
+      { name: "العمل الاجتماعي", code: null },
+      { name: "البيئة والتنمية المستدامة", code: null },
+      { name: "التنمية المحلية وتسيير الأقاليم", code: null },
+    ],
+  },
+  { label: "أخرى", items: [{ name: "تخصص آخر", code: null }] },
 ] as const;
+
+export type Department = (typeof departmentGroups)[number]["items"][number]["name"];
+export const departments = departmentGroups.flatMap((g) => g.items.map((i) => i.name)) as [Department, ...Department[]];
+
+/** الاختصار المعروض في اللوحة (أو أول حرفين للتخصصات بلا اختصار رسمي) */
+export function departmentCode(name: string) {
+  for (const g of departmentGroups) for (const i of g.items) if (i.name === name) return i.code;
+  return null;
+}
 
 export const levels = ["السنة الأولى (L1)", "السنة الثانية (L2)", "السنة الثالثة (L3)", "الماستر"] as const;
 

@@ -4,7 +4,7 @@ import { useActionState, useEffect, useMemo, useState, useTransition } from "rea
 import { CalendarDays, Eye, EyeOff, IdCard, Loader2, Megaphone, Moon, Pencil, Pin, PinOff, Plus, Trash2, X } from "lucide-react";
 import { KINDS, KIND_KEYS, fmtFull, isVisible, sortForDisplay, type Announcement, type Kind } from "@/lib/announcements";
 import { AnnouncementCard } from "@/components/announcement-card";
-import { removeAnnouncement, saveAnnouncement, togglePinned, togglePublished, type SaveState } from "../actions";
+import { removeAnnouncement, saveAnnouncement, togglePinned, togglePublished, type SaveState } from "../../actions";
 
 const KIND_ICON = { campaign: IdCard, evening: Moon, event: CalendarDays, notice: Megaphone };
 
@@ -27,8 +27,8 @@ const KIND_DEFAULTS: Partial<Record<Kind, Partial<Draft>>> = {
   campaign: { linkUrl: "/join", linkLabel: "انتسب الآن", pinned: true },
 };
 
-export function AnnouncementsManager({ items }: { items: Announcement[] }) {
-  const [draft, setDraft] = useState<Draft | null>(null);
+export function AnnouncementsManager({ items, startNew }: { items: Announcement[]; startNew?: boolean }) {
+  const [draft, setDraft] = useState<Draft | null>(startNew ? EMPTY : null);
   const sorted = useMemo(() => sortForDisplay(items), [items]);
   const live = sorted.filter((a) => isVisible(a));
   const rest = sorted.filter((a) => !isVisible(a));

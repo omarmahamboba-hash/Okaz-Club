@@ -129,6 +129,7 @@ export type SaveState = { ok?: boolean; error?: string; fieldErrors?: Partial<Re
 function refresh() {
   revalidatePath("/");
   revalidatePath("/admin");
+  revalidatePath("/admin/announcements");
 }
 
 export async function saveAnnouncement(_prev: SaveState, formData: FormData): Promise<SaveState> {
@@ -188,4 +189,5 @@ export async function updateMemberStatus(id: string, status: MemberStatus) {
   if (status !== "pending" && status !== "card_delivered") return;
   await setMemberStatus(id, status);
   revalidatePath("/admin/members");
+  revalidatePath("/admin");
 }

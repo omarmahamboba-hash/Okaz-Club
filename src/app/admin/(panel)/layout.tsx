@@ -3,7 +3,7 @@ import { CircleUserRound, ExternalLink, LogOut } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { Mark } from "@/components/brand";
 import { logout } from "../actions";
-import { AdminTabs } from "./tabs";
+import { AdminBottomNav, AdminTabs } from "./tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +18,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             <span className="grid size-10 place-items-center rounded-full bg-parchment ring-1 ring-brand/10">
               <Mark className="h-6 w-auto" />
             </span>
-            <span className="hidden font-display font-bold text-ink sm:block">لوحة القادة</span>
+            <span className="font-display font-bold text-ink">لوحة القادة</span>
           </Link>
           <AdminTabs president={admin.role === "president"} />
           <div className="ms-auto flex items-center gap-1">
@@ -42,7 +42,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           </div>
         </div>
       </header>
-      <main className="container-site flex-1 py-8 sm:py-10">{children}</main>
+      <main className="container-site flex-1 pt-5 pb-28 sm:pt-8 md:pb-12">{children}</main>
+      <AdminBottomNav president={admin.role === "president"} />
     </>
   );
 }

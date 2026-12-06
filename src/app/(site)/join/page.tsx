@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { sharePreview } from "@/lib/seo";
 import { Suspense } from "react";
 import { club, contacts, membershipFee, whatsappLink } from "@/content/site";
 import { PageHero } from "@/components/section";
@@ -9,6 +10,11 @@ import { FeeBox } from "./fee-box";
 export const metadata: Metadata = {
   title: "الانتساب",
   description: `انضم إلى ${club.name} واحصل على بطاقة انتسابك الرقمية فورًا.`,
+  ...sharePreview({
+    path: "/join",
+    title: `الانتساب إلى ${club.name}`,
+    description: `سجّل في دقيقة واحصل على بطاقتك الرقمية فورًا · الرسوم ${membershipFee.amount} أوقيات.`,
+  }),
 };
 
 const steps = ["املأ الاستمارة واحصل على بطاقتك", `ادفع الرسوم: ${membershipFee.amount} أوقيات`, "استلم البطاقة الورقية في الكلية"];
