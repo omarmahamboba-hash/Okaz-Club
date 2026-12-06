@@ -66,7 +66,7 @@ export function SiteFooter() {
               </span>
             </li>
           ))}
-          <li className="pt-1 font-serif text-base text-gold">«{club.motto}»</li>
+          <li className="pt-1 text-sm font-semibold text-gold">«{club.motto}»</li>
         </FooterCol>
       </div>
 

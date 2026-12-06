@@ -18,7 +18,7 @@ export function Avatar({
       {leader.photo ? (
         <Image src={leader.photo} alt={leader.name} fill sizes={sizes} className="object-cover" />
       ) : (
-        <span aria-label={leader.name} role="img" className="font-serif text-[45cqw] leading-none font-bold text-gold">
+        <span aria-label={leader.name} role="img" className="font-display text-[42cqw] leading-none font-extrabold text-gold">
           {leader.name.replace(/^ال/, "").charAt(0)}
         </span>
       )}

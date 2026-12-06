@@ -11,6 +11,8 @@ import { Avatar } from "@/components/avatar";
 export const revalidate = 60;
 
 const committeeIcons = { feather: Feather, camera: Camera, handshake: Handshake, calendar: Calendar, users: Users };
+/** لون مميِّز لكل لجنة من ألوان الهوية */
+const committeeTints = ["#cc6c37", "#9f5e11", "#a9512e", "#d99a2b", "#883a09"];
 
 export default async function HomePage() {
   const announcements = await listPublicAnnouncements();
@@ -39,7 +41,7 @@ export default async function HomePage() {
             )}
 
             <h1 className="font-display text-[2.6rem] leading-[1.25] font-black text-ink sm:text-6xl lg:text-[4.25rem] lg:whitespace-nowrap">{club.name}</h1>
-            <p className="mt-3 font-serif text-xl text-umber sm:mt-5 sm:text-3xl">«{club.motto}»</p>
+            <p className="mt-3 text-lg font-semibold text-umber sm:mt-5 sm:text-2xl">«{club.motto}»</p>
 
             <div className="mt-7 flex flex-wrap items-center justify-center gap-2 sm:mt-9 sm:gap-3 md:justify-start">
               <Link
@@ -89,17 +91,23 @@ export default async function HomePage() {
       </section>
 
       {/* ============ من نحن ============ */}
-      <section className="pb-16 sm:pb-24" aria-labelledby="about-title">
-        <div className="container-site">
-          <div className="mx-auto max-w-4xl">
-            <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-clay">
+      <section className="relative overflow-hidden pb-16 sm:pb-24" aria-labelledby="about-title">
+        {/* بقع لونية ناعمة خلف اللوح الزجاجي */}
+        <div aria-hidden className="pointer-events-none absolute top-6 right-[-6rem] size-72 rounded-full bg-gold/25 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute bottom-0 left-[-5rem] size-72 rounded-full bg-clay/20 blur-3xl" />
+        <div className="container-site relative">
+          <div className="glass relative mx-auto max-w-4xl overflow-hidden rounded-[2rem] p-6 sm:p-10">
+            <span aria-hidden className="pointer-events-none absolute -top-6 left-6 font-display text-[9rem] leading-none font-black text-brand/[0.06] select-none sm:text-[12rem]">
+              ”
+            </span>
+            <p className="relative mb-3 flex items-center gap-2 text-sm font-bold text-clay">
               <span className="h-px w-8 bg-clay/50" />
               من نحن
             </p>
-            <h2 id="about-title" className="font-display text-3xl leading-tight font-bold text-ink sm:text-4xl">
+            <h2 id="about-title" className="relative font-display text-[1.75rem] leading-tight font-extrabold text-ink sm:text-4xl">
               منبرٌ طلابي لكل التخصصات
             </h2>
-            <p className="mt-6 font-serif text-[1.35rem] leading-[2.1] text-umber sm:text-[1.75rem] sm:leading-[2.05]">
+            <p className="relative mt-5 text-[1.075rem] leading-[2.15] font-medium text-ink/70 sm:text-xl sm:leading-[2.2]">
               {about.story.split(/(\[[^\]]+\])/).map((part, i) =>
                 part.startsWith("[") ? (
                   <mark key={i} className="highlight">
@@ -115,28 +123,47 @@ export default async function HomePage() {
       </section>
 
       {/* ============ اللجان ============ */}
-      <section className="border-y border-brand/10 bg-parchment py-16 sm:py-20" aria-labelledby="com-title">
-        <div className="container-site">
-          <h2 id="com-title" className="mb-8 font-display text-3xl font-bold text-ink">
+      <section className="relative overflow-hidden border-y border-brand/10 bg-parchment py-16 sm:py-20" aria-labelledby="com-title">
+        {/* ألوان دافئة خلف البطاقات الزجاجية */}
+        <div aria-hidden className="pointer-events-none absolute inset-0">
+          <div className="absolute top-[-4rem] right-[8%] size-80 rounded-full bg-gold/30 blur-3xl" />
+          <div className="absolute bottom-[-5rem] left-[12%] size-80 rounded-full bg-clay/25 blur-3xl" />
+          <div className="absolute top-1/3 left-1/2 size-64 -translate-x-1/2 rounded-full bg-sienna/15 blur-3xl" />
+        </div>
+
+        <div className="container-site relative">
+          <h2 id="com-title" className="font-display text-3xl font-extrabold text-ink">
             اختر لجنتك
           </h2>
+          <p className="mt-2 mb-8 text-ink/60">كل لجنة بابٌ لموهبة. اختر ما يشبهك وانضم بلمسة.</p>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
             {committees.map((c, i) => {
               const Icon = committeeIcons[c.icon];
+              const tint = committeeTints[i % committeeTints.length];
               return (
                 <Link
                   key={c.name}
                   href={`/join?committee=${encodeURIComponent(c.name)}`}
-                  className={`group flex flex-col rounded-3xl border border-brand/10 bg-paper p-5 transition duration-300 hover:-translate-y-1 hover:border-brand/30 hover:shadow-[0_24px_50px_-30px_rgb(71_35_25/0.5)] active:scale-[0.98] sm:p-6 ${
+                  style={{ "--tint": tint } as React.CSSProperties}
+                  className={`glass group relative flex flex-col overflow-hidden rounded-[1.75rem] p-5 transition duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_30px_60px_-30px_rgb(71_35_25/0.55)] active:scale-[0.98] sm:p-6 ${
                     i === committees.length - 1 ? "col-span-2 lg:col-span-1" : ""
                   }`}
                 >
-                  <span className="grid size-11 place-items-center rounded-2xl bg-sand text-brand transition group-hover:bg-brand group-hover:text-paper">
+                  {/* لمسة لونية خاصة بكل لجنة */}
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 opacity-80 transition-opacity duration-300 group-hover:opacity-100"
+                    style={{ background: "linear-gradient(155deg, color-mix(in oklab, var(--tint) 26%, transparent) 0%, transparent 62%)" }}
+                  />
+                  <span
+                    className="relative grid size-12 place-items-center rounded-2xl text-paper shadow-[0_10px_24px_-10px_var(--tint)] transition-transform duration-300 group-hover:scale-105"
+                    style={{ background: "linear-gradient(140deg, var(--tint), color-mix(in oklab, var(--tint) 70%, var(--color-ink)))" }}
+                  >
                     <Icon className="size-5" />
                   </span>
-                  <h3 className="mt-5 font-display text-[0.95rem] leading-7 font-bold text-ink">{c.name}</h3>
-                  <p className="mt-1.5 hidden flex-1 text-sm leading-6 text-ink/55 sm:block">{c.summary}</p>
-                  <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-brand opacity-70 transition group-hover:opacity-100">
+                  <h3 className="relative mt-5 font-display text-[0.95rem] leading-7 font-bold text-ink">{c.name}</h3>
+                  <p className="relative mt-1.5 hidden flex-1 text-sm leading-6 text-ink/60 sm:block">{c.summary}</p>
+                  <span className="relative mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-brand">
                     انضم
                     <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-1" />
                   </span>
