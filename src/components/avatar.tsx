@@ -1,0 +1,27 @@
+import Image from "next/image";
+import type { Leader } from "@/content/leaders";
+
+/** صورة القائد، أو الحرف الأول من اسمه بخط المخطوطات إن لم تُنشر صورته */
+export function Avatar({
+  leader,
+  className = "",
+  sizes = "64px",
+  shape = "rounded-full",
+}: {
+  leader: Leader;
+  className?: string;
+  sizes?: string;
+  shape?: string;
+}) {
+  return (
+    <span className={`relative @container inline-grid shrink-0 place-items-center overflow-hidden bg-gradient-to-br from-brand to-umber ${shape} ${className}`}>
+      {leader.photo ? (
+        <Image src={leader.photo} alt={leader.name} fill sizes={sizes} className="object-cover" />
+      ) : (
+        <span aria-label={leader.name} role="img" className="font-serif text-[45cqw] leading-none font-bold text-gold">
+          {leader.name.replace(/^ال/, "").charAt(0)}
+        </span>
+      )}
+    </span>
+  );
+}

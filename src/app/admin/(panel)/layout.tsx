@@ -1,0 +1,39 @@
+import Link from "next/link";
+import { ExternalLink, LogOut } from "lucide-react";
+import { requireAdmin } from "@/lib/auth";
+import { Mark } from "@/components/brand";
+import { logout } from "../actions";
+import { AdminTabs } from "./tabs";
+
+export const dynamic = "force-dynamic";
+
+export default async function PanelLayout({ children }: { children: React.ReactNode }) {
+  await requireAdmin();
+
+  return (
+    <>
+      <header className="sticky top-0 z-30 border-b border-brand/10 bg-paper/90 backdrop-blur-xl">
+        <div className="container-site flex h-16 items-center gap-4">
+          <Link href="/admin" className="flex items-center gap-2.5">
+            <span className="grid size-10 place-items-center rounded-full bg-parchment ring-1 ring-brand/10">
+              <Mark className="h-6 w-auto" />
+            </span>
+            <span className="hidden font-display font-bold text-ink sm:block">لوحة القادة</span>
+          </Link>
+          <AdminTabs />
+          <div className="ms-auto flex items-center gap-1">
+            <Link href="/" target="_blank" aria-label="عرض الموقع" title="عرض الموقع" className="grid size-10 place-items-center rounded-full text-ink/60 hover:bg-parchment hover:text-ink">
+              <ExternalLink className="size-4" />
+            </Link>
+            <form action={logout}>
+              <button aria-label="خروج" title="خروج" className="grid size-10 place-items-center rounded-full text-ink/60 hover:bg-parchment hover:text-sienna">
+                <LogOut className="size-4" />
+              </button>
+            </form>
+          </div>
+        </div>
+      </header>
+      <main className="container-site flex-1 py-8 sm:py-10">{children}</main>
+    </>
+  );
+}

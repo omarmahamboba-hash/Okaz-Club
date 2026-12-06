@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+/*
+ * هوية نادي عكاظ الثقافي — ألوان مستخرجة بالقياس من الشعار الرسمي (انظر BRAND.md)
+ */
+@theme {
+  /* الورق والرق */
+  --color-paper: #fbfaf8; /* خلفية الشارة الدائرية */
+  --color-parchment: #f5eee4;
+  --color-sand: #ebdfcf;
+  --color-folio: #d3c5b7; /* صفحات الكتب */
+  --color-vellum: #ae937e; /* حواف الكتب */
+
+  /* الكثيب واللوح */
+  --color-clay: #cc6c37; /* ضوء الكثيب */
+  --color-sienna: #a9512e; /* رمل الكثيب */
+  --color-ochre: #9f5e11; /* لوح الكتابة */
+  --color-brand: #883a09; /* إطار الشارة — اللون الرئيسي */
+  --color-brand-deep: #6a2d07;
+  --color-umber: #472319; /* ظلال الكثيب */
+  --color-ink: #1e0e06; /* حبر النص */
+
+  /* الريشة والسماء */
+  --color-gold: #efba3e; /* الريشة الذهبية */
+  --color-gold-soft: #f7dc94;
+  --color-sky: #c9e0ee; /* سماء الصحراء */
+
+  --font-display: var(--font-kufi), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-amiri), ui-serif, Georgia, serif;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-rise: rise 0.9s var(--ease-out-soft) both;
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    font-feature-settings: "kern", "liga";
+  }
+  ::selection {
+    background: var(--color-gold);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-clay);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+}
+
+@utility container-site {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 76rem;
+  padding-inline: 1.25rem;
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
+}
+
+/* حبيبات الورق الخفيفة */
+@utility grain {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.07;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
