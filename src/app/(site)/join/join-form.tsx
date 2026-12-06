@@ -2,11 +2,13 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AlertCircle, ArrowLeft, Check, Download, Loader2, UserPlus } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, Download, Loader2, Share2, UserPlus } from "lucide-react";
 import { joinClub } from "./actions";
 import { club, committees, contacts, departments, levels, whatsappLink } from "@/content/site";
 import { membershipSchema, type FieldErrors, type JoinState, type Member } from "@/lib/membership";
-import { Mark, WhatsAppIcon } from "@/components/brand";
+import { WhatsAppIcon } from "@/components/brand";
+import { MemberCard as MemberCardView } from "./member-card";
+import { FeeBox } from "./fee-box";
 
 const STORAGE_KEY = "okaz:member";
 const initial: JoinState = { status: "idle" };
@@ -30,7 +32,7 @@ export function JoinForm() {
 
   if (member) {
     return (
-      <MemberCard
+      <MemberResult
         member={member}
         onAnother={() => {
           localStorage.removeItem(STORAGE_KEY);
@@ -203,120 +205,105 @@ function Field({ label, name, optional, error, children }: { label: string; name
   );
 }
 
-function MemberCard({ member, onAnother }: { member: Member; onAnother: () => void }) {
-  const cardRef = useRef<HTMLElement>(null);
-  const [saving, setSaving] = useState(false);
+function MemberResult({ member, onAnother }: { member: Member; onAnother: () => void }) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [busy, setBusy] = useState<"save" | "share" | null>(null);
+  const [canShare, setCanShare] = useState(false);
+
+  useEffect(() => {
+    try {
+      setCanShare(!!navigator.canShare?.({ files: [new File([""], "x.png", { type: "image/png" })] }));
+    } catch {}
+  }, []);
 
   const message = [
     `السلام عليكم فريق ${club.name}`,
     "أرغب في تأكيد انتسابي:",
-    `• رقم الانتساب: ${member.id}`,
+    `• الرقم التسلسلي: ${member.id}`,
     `• الاسم: ${member.fullName}`,
     `• التخصص: ${member.department} — ${member.level}`,
     `• اللجنة: ${member.committee}`,
   ].join("\n");
 
-  async function download() {
-    if (!cardRef.current) return;
-    setSaving(true);
+  async function render() {
+    const el = cardRef.current!;
+    const { toBlob } = await import("html-to-image");
+    const blob = await toBlob(el, { pixelRatio: 1080 / el.offsetWidth, cacheBust: true });
+    if (!blob) throw new Error("render failed");
+    return new File([blob], `okaz-${member.id}.png`, { type: "image/png" });
+  }
+
+  async function save() {
+    setBusy("save");
     try {
-      const { toPng } = await import("html-to-image");
-      const url = await toPng(cardRef.current, { pixelRatio: 3, cacheBust: true });
+      const file = await render();
+      const url = URL.createObjectURL(file);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `okaz-${member.id}.png`;
+      a.download = file.name;
       a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
     } finally {
-      setSaving(false);
+      setBusy(null);
+    }
+  }
+
+  async function share() {
+    setBusy("share");
+    try {
+      const file = await render();
+      await navigator.share({ files: [file], title: "بطاقة انتساب", text: club.name });
+    } catch {
+      // ألغى المستخدم المشاركة
+    } finally {
+      setBusy(null);
     }
   }
 
   return (
     <div className="animate-rise space-y-5">
-      <article
-        ref={cardRef}
-        aria-label="بطاقة الانتساب الرقمية"
-        className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-brand via-brand-deep to-umber p-7 text-paper shadow-[0_40px_80px_-40px_rgb(71_35_25/0.9)] sm:p-9"
-      >
-        <div className="pointer-events-none absolute -bottom-24 -left-16 size-72 rounded-full bg-gold/15 blur-3xl" />
-        <svg aria-hidden viewBox="0 0 400 160" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-32 w-full text-gold/20" fill="none">
-          {Array.from({ length: 7 }, (_, i) => (
-            <path key={i} d={`M0 ${50 + i * 16} C 110 ${18 + i * 16}, 250 ${92 + i * 14}, 400 ${40 + i * 16}`} stroke="currentColor" />
-          ))}
-        </svg>
+      <div className="mx-auto max-w-md overflow-hidden rounded-2xl shadow-[0_40px_80px_-40px_rgb(71_35_25/0.75)] ring-1 ring-brand/10">
+        <MemberCardView ref={cardRef} member={member} />
+      </div>
 
-        <header className="relative flex items-start justify-between gap-4 border-b border-paper/15 pb-5">
-          <div className="flex items-center gap-3">
-            <span className="grid size-12 place-items-center rounded-full bg-paper ring-2 ring-gold/60">
-              <Mark className="h-8 w-auto" />
-            </span>
-            <div>
-              <p className="font-display font-bold whitespace-nowrap text-gold">بطاقة انتساب</p>
-              <p className="text-xs text-paper/70">{club.name}</p>
-            </div>
-          </div>
-          <span dir="ltr" className="shrink-0 rounded-lg border border-gold/40 bg-paper/10 px-2.5 py-1 font-mono text-xs font-bold tracking-wider whitespace-nowrap text-gold sm:px-3 sm:text-sm">
-            {member.id}
-          </span>
-        </header>
-
-        <dl className="relative mt-6 grid gap-5 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <dt className="text-xs text-paper/55">الاسم</dt>
-            <dd className="mt-1 font-display text-2xl font-bold">{member.fullName}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-paper/55">التخصص</dt>
-            <dd className="mt-1 font-medium">
-              {member.department} — {member.level}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-paper/55">اللجنة</dt>
-            <dd className="mt-1 font-medium text-gold-soft">{member.committee}</dd>
-          </div>
-        </dl>
-
-        <footer className="relative mt-7 flex items-center justify-between border-t border-paper/15 pt-4 text-xs text-paper/60">
-          <span>{club.season}</span>
-          <span className="text-gold-soft">بانتظار البطاقة الورقية</span>
-        </footer>
-      </article>
-
-      <div className="grid gap-2.5 sm:grid-cols-2">
+      <div className="mx-auto grid max-w-md gap-2.5 sm:grid-cols-2">
+        <button
+          type="button"
+          onClick={canShare ? share : save}
+          disabled={busy !== null}
+          className="flex items-center justify-center gap-2 rounded-full bg-brand px-5 py-3.5 font-semibold text-paper transition hover:bg-brand-deep active:scale-[0.98] disabled:opacity-60 sm:col-span-2"
+        >
+          {busy ? <Loader2 className="size-5 animate-spin" /> : canShare ? <Share2 className="size-5" /> : <Download className="size-5" />}
+          {canShare ? "مشاركة البطاقة" : "حفظ البطاقة"}
+        </button>
+        {canShare && (
+          <button
+            type="button"
+            onClick={save}
+            disabled={busy !== null}
+            className="flex items-center justify-center gap-2 rounded-full border border-brand/20 px-5 py-3.5 font-semibold text-ink transition hover:bg-parchment active:scale-[0.98] disabled:opacity-60"
+          >
+            <Download className="size-5" />
+            حفظ
+          </button>
+        )}
         <a
           href={whatsappLink(contacts[0].wa, message)}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 rounded-full bg-[#1f8f4e] px-5 py-3.5 font-semibold text-white transition hover:bg-[#187a41] active:scale-[0.98]"
+          className={`flex items-center justify-center gap-2 rounded-full bg-[#1f8f4e] px-5 py-3.5 font-semibold text-white transition hover:bg-[#187a41] active:scale-[0.98] ${canShare ? "" : "sm:col-span-2"}`}
         >
           <WhatsAppIcon className="size-5" />
           أكّد عبر واتساب
         </a>
-        <button
-          type="button"
-          onClick={download}
-          disabled={saving}
-          className="flex items-center justify-center gap-2 rounded-full border border-brand/20 px-5 py-3.5 font-semibold text-ink transition hover:bg-parchment active:scale-[0.98] disabled:opacity-60"
-        >
-          {saving ? <Loader2 className="size-5 animate-spin" /> : <Download className="size-5" />}
-          حفظ البطاقة
-        </button>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 px-1 text-sm">
-        <p className="text-ink/50">
-          أو راسل:{" "}
-          {contacts.slice(1).map((c, i) => (
-            <span key={c.wa}>
-              {i > 0 && " · "}
-              <a href={whatsappLink(c.wa, message)} target="_blank" rel="noopener noreferrer" dir="ltr" className="font-semibold tabular-nums text-brand hover:underline">
-                {c.label}
-              </a>
-            </span>
-          ))}
-        </p>
-        <button type="button" onClick={onAnother} className="inline-flex items-center gap-1.5 font-medium text-ink/60 hover:text-brand">
+      <div className="mx-auto max-w-md">
+        <FeeBox compact />
+      </div>
+
+      <div className="mx-auto flex max-w-md justify-center">
+        <button type="button" onClick={onAnother} className="inline-flex items-center gap-1.5 text-sm font-medium text-ink/60 hover:text-brand">
           <UserPlus className="size-4" /> تسجيل طالب آخر
         </button>
       </div>

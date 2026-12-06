@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { club, contacts, whatsappLink } from "@/content/site";
+import { club, contacts, membershipFee, whatsappLink } from "@/content/site";
 import { PageHero } from "@/components/section";
 import { WhatsAppIcon } from "@/components/brand";
 import { JoinForm } from "./join-form";
+import { FeeBox } from "./fee-box";
 
 export const metadata: Metadata = {
   title: "الانتساب",
   description: `انضم إلى ${club.name} واحصل على بطاقة انتسابك الرقمية فورًا.`,
 };
 
-const steps = ["املأ الاستمارة", "احصل على بطاقتك فورًا", "استلم البطاقة الورقية في الكلية"];
+const steps = ["املأ الاستمارة واحصل على بطاقتك", `ادفع الرسوم: ${membershipFee.amount} أوقيات`, "استلم البطاقة الورقية في الكلية"];
 
 export default function JoinPage() {
   return (
@@ -32,6 +33,8 @@ export default function JoinPage() {
                 </li>
               ))}
             </ol>
+
+            <FeeBox />
 
             <div className="rounded-3xl bg-parchment p-6">
               <p className="mb-3 text-sm font-semibold text-ink/70">سؤال؟ راسلنا</p>

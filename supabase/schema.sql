@@ -22,6 +22,13 @@ create table if not exists public.members (
 create index if not exists members_created_at_idx on public.members (created_at desc);
 alter table public.members enable row level security;
 
+-- الرقم التسلسلي للبطاقة: 0001، 0002…
+create sequence if not exists public.member_serial;
+create or replace function public.next_member_serial() returns text
+language sql
+as $$ select lpad(v::text, greatest(4, length(v::text)), '0') from nextval('public.member_serial') as v $$;
+alter table public.members alter column member_id set default public.next_member_serial();
+
 -- ---------- الإعلانات ----------
 create table if not exists public.announcements (
   id          uuid        primary key default gen_random_uuid(),
@@ -37,6 +44,23 @@ create table if not exists public.announcements (
   created_at  timestamptz not null default now()
 );
 alter table public.announcements enable row level security;
+
+-- ---------- القادة المسموح لهم بدخول اللوحة ----------
+-- حسابات خاصة بالنادي: الرئيس ينشئ حساب كل قائد (بريد + كلمة مرور) من اللوحة.
+create table if not exists public.admins (
+  email      text        primary key check (email = lower(email) and email ~ '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$'),
+  name       text        check (name is null or char_length(name) <= 60),
+  role       text        not null default 'leader' check (role in ('president', 'leader')),
+  user_id    uuid        unique references auth.users (id) on delete set null,
+  added_by   text,
+  created_at timestamptz not null default now()
+);
+alter table public.admins add column if not exists user_id uuid unique references auth.users (id) on delete set null;
+alter table public.admins enable row level security;
+
+insert into public.admins (email, name, role)
+values ('othman4360@gmail.com', 'عثمان بسيف', 'president')
+on conflict (email) do update set role = 'president';
 
 -- ---------- حدّ المحاولات (مشترك بين كل نسخ الخادم) ----------
 create table if not exists public.rate_limits (
@@ -73,9 +97,13 @@ end;
 $$;
 
 -- ---------- الصلاحيات ----------
-revoke all on public.members, public.announcements, public.rate_limits from anon, authenticated;
+revoke all on public.members, public.announcements, public.rate_limits, public.admins from anon, authenticated;
 grant usage on schema public to service_role;
-grant select, insert, update, delete on public.members, public.announcements, public.rate_limits to service_role;
+grant select, insert, update, delete on public.members, public.announcements, public.rate_limits, public.admins to service_role;
+revoke all on sequence public.member_serial from anon, authenticated;
+grant usage, select on sequence public.member_serial to service_role;
+revoke execute on function public.next_member_serial() from public, anon, authenticated;
+grant execute on function public.next_member_serial() to service_role;
 revoke execute on function public.hit_rate_limit(text, integer, integer) from public, anon, authenticated;
 grant execute on function public.hit_rate_limit(text, integer, integer) to service_role;
 

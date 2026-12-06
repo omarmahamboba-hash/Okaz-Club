@@ -1,51 +1,85 @@
 import "server-only";
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { cookies } from "next/headers";
+import { cache } from "react";
+import { randomInt } from "node:crypto";
 import { redirect } from "next/navigation";
+import { z } from "zod";
+import { supabase } from "./db";
+import { authClient, authConfigured } from "./supabase-auth";
 
-const COOKIE = "okaz_admin";
-const TTL_SECONDS = 12 * 3600;
+/**
+ * حسابات القادة خاصة بالنادي: الرئيس ينشئ لكل قائد حسابًا (بريد + كلمة مرور يولّدها النظام).
+ * لا تسجيل ذاتي، ولا Google، ولا روابط بريد. التحقق يتم عبر Supabase Auth،
+ * والصلاحية من جدول admins.
+ */
 
-const secret = () => process.env.SESSION_SECRET ?? "";
-export const adminConfigured = () => Boolean(process.env.ADMIN_PASSWORD && secret().length >= 32);
+export type AdminRole = "president" | "leader";
+export type Admin = { email: string; name: string | null; role: AdminRole; userId: string | null; createdAt?: string };
 
-const sign = (payload: string) => createHmac("sha256", secret()).update(payload).digest("base64url");
+export { authConfigured };
 
-function safeEqual(a: string, b: string) {
-  const ha = createHash("sha256").update(a).digest();
-  const hb = createHash("sha256").update(b).digest();
-  return timingSafeEqual(ha, hb);
+export const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email("البريد الإلكتروني غير صحيح."));
+
+export const passwordSchema = z.string().min(10, "كلمة المرور 10 أحرف على الأقل.").max(72, "كلمة المرور طويلة جدًا.");
+
+type Row = { email: string; name: string | null; role: AdminRole; user_id: string | null; created_at?: string };
+const fromRow = (r: Row): Admin => ({ email: r.email, name: r.name, role: r.role, userId: r.user_id, createdAt: r.created_at });
+
+export async function findAdmin(email: string): Promise<Admin | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.from("admins").select("email, name, role, user_id").eq("email", email.toLowerCase()).maybeSingle();
+  if (error) {
+    console.error("[auth] admins lookup failed", error.message);
+    return null;
+  }
+  return data ? fromRow(data as Row) : null;
 }
 
-export function checkPassword(input: string) {
-  return adminConfigured() && safeEqual(input, process.env.ADMIN_PASSWORD!);
-}
-
-export async function startSession() {
-  const exp = String(Math.floor(Date.now() / 1000) + TTL_SECONDS);
-  (await cookies()).set(COOKIE, `${exp}.${sign(exp)}`, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
-    path: "/",
-    maxAge: TTL_SECONDS,
-  });
-}
-
-export async function endSession() {
-  (await cookies()).delete(COOKIE);
-}
+/** القائد الحالي، أو null. getUser يتحقق من الجلسة لدى Supabase نفسه. */
+export const getAdmin = cache(async (): Promise<Admin | null> => {
+  if (!authConfigured()) return null;
+  const sb = await authClient();
+  const {
+    data: { user },
+  } = await sb.auth.getUser();
+  if (!user?.email) return null;
+  const admin = await findAdmin(user.email);
+  // الحساب يجب أن يكون هو نفسه المربوط بالقائد
+  if (!admin || (admin.userId && admin.userId !== user.id)) return null;
+  return admin;
+});
 
 export async function isAdmin() {
-  if (!adminConfigured()) return false;
-  const value = (await cookies()).get(COOKIE)?.value;
-  if (!value) return false;
-  const [exp, sig] = value.split(".");
-  if (!exp || !sig || !safeEqual(sig, sign(exp))) return false;
-  return Number(exp) * 1000 > Date.now();
+  return (await getAdmin()) !== null;
 }
 
 /** يُستدعى في كل صفحة وإجراء خاص بالقادة */
 export async function requireAdmin() {
-  if (!(await isAdmin())) redirect("/admin/login");
+  const admin = await getAdmin();
+  if (!admin) redirect("/admin/login");
+  return admin;
+}
+
+export async function requirePresident() {
+  const admin = await requireAdmin();
+  if (admin.role !== "president") redirect("/admin");
+  return admin;
+}
+
+export async function listAdmins(): Promise<Admin[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("admins").select("email, name, role, user_id, created_at").order("created_at");
+  if (error) throw new Error(error.message);
+  return (data as Row[]).map(fromRow);
+}
+
+// بلا أحرف ملتبسة (0/O، 1/l/I)
+const CHARS = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+/** كلمة مرور قوية سهلة النقل: xxxx-xxxx-xxxx */
+export function generatePassword() {
+  const part = () => Array.from({ length: 4 }, () => CHARS[randomInt(CHARS.length)]).join("");
+  return `${part()}-${part()}-${part()}`;
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { club, contacts, navigation, whatsappLink } from "@/content/site";
+import { club, contacts, developer, navigation, whatsappLink } from "@/content/site";
 import { BrandLink, DuneLines, WhatsAppIcon } from "./brand";
 
 export function SiteFooter() {
@@ -48,9 +48,22 @@ export function SiteFooter() {
         </ul>
       </div>
       <div className="relative border-t border-paper/10">
-        <div className="container-site flex items-center justify-between gap-4 py-5 text-xs text-paper/45">
+        <div className="container-site flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-5 text-xs text-paper/45">
           <p>
             © {new Date().getFullYear()} {club.name}
+          </p>
+          <p className="order-last w-full sm:order-none sm:w-auto">
+            تصميم وتطوير{" "}
+            <a
+              href={whatsappLink(developer.wa)}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={`واتساب ${developer.phone}`}
+              dir="ltr"
+              className="font-semibold text-paper/70 underline-offset-4 transition hover:text-gold hover:underline"
+            >
+              {developer.name}
+            </a>
           </p>
           <Link href="/admin" className="transition hover:text-gold" rel="nofollow">
             دخول القادة

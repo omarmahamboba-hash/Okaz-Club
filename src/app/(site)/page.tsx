@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { ArrowLeft, Calendar, Camera, Feather, Handshake, Users } from "lucide-react";
-import { club, committees } from "@/content/site";
+import { ArrowLeft, Calendar, Camera, Feather, Handshake, Lamp, ScrollText, Sparkles, Users } from "lucide-react";
+import { about, club, committees } from "@/content/site";
 import { allLeaders, president } from "@/content/leaders";
 import { listPublicAnnouncements } from "@/lib/announcements-store";
 import { AnnouncementCard } from "@/components/announcement-card";
@@ -10,6 +10,7 @@ import { Avatar } from "@/components/avatar";
 export const revalidate = 60;
 
 const committeeIcons = { feather: Feather, camera: Camera, handshake: Handshake, calendar: Calendar, users: Users };
+const goalIcons = { lamp: Lamp, sparkles: Sparkles, users: Users, scroll: ScrollText };
 
 export default async function HomePage() {
   const announcements = await listPublicAnnouncements();
@@ -89,6 +90,35 @@ export default async function HomePage() {
               ))}
             </div>
           )}
+        </div>
+      </section>
+
+      {/* ============ من نحن ============ */}
+      <section className="pb-16 sm:pb-24" aria-labelledby="about-title">
+        <div className="container-site grid items-center gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
+          <div>
+            <p className="mb-3 text-sm font-semibold text-clay">من نحن</p>
+            <h2 id="about-title" className="font-display text-3xl leading-tight font-bold text-ink sm:text-4xl">
+              منبرٌ طلابي لكل التخصصات
+            </h2>
+            <p className="mt-5 font-serif text-xl leading-[1.9] text-umber sm:text-[1.4rem]">{about.lead}</p>
+          </div>
+
+          <ul className="grid grid-cols-2 gap-3 sm:gap-4">
+            {about.goals.map((g, i) => {
+              const Icon = goalIcons[g.icon];
+              return (
+                <li
+                  key={g.title}
+                  className={`rounded-3xl p-5 sm:p-6 ${i === 0 || i === 3 ? "bg-brand text-paper" : "bg-parchment text-ink"}`}
+                >
+                  <Icon className={`size-6 ${i === 0 || i === 3 ? "text-gold" : "text-brand"}`} />
+                  <h3 className="mt-4 font-display text-[0.95rem] leading-7 font-bold sm:text-base">{g.title}</h3>
+                  <p className={`mt-1 text-sm leading-6 ${i === 0 || i === 3 ? "text-paper/70" : "text-ink/55"}`}>{g.text}</p>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </section>
 

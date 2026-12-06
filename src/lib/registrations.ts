@@ -1,5 +1,4 @@
 import "server-only";
-import { randomInt } from "node:crypto";
 import { readLocal, StorageUnavailableError, supabase, updateLocal } from "./db";
 import type { Member, MembershipInput } from "./membership";
 
@@ -9,13 +8,8 @@ export class DuplicatePhoneError extends Error {}
 export type MemberStatus = "pending" | "card_delivered";
 export type MemberRecord = Member & { status: MemberStatus };
 
-// حروف بلا التباس (لا 0/O ولا 1/I)
-const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-export function newMemberId() {
-  let s = "";
-  for (let i = 0; i < 6; i++) s += ALPHABET[randomInt(ALPHABET.length)];
-  return `OKZ-${s}`;
-}
+/** الرقم التسلسلي للبطاقة: 0001، 0002… */
+export const formatSerial = (n: number) => String(n).padStart(4, "0");
 
 type Row = {
   member_id: string;
@@ -42,28 +36,35 @@ const fromRow = (r: Row): MemberRecord => ({
 });
 
 export async function saveRegistration(input: MembershipInput): Promise<Member> {
-  const member: MemberRecord = { ...input, id: newMemberId(), createdAt: new Date().toISOString(), status: "pending" };
-
   if (supabase) {
-    const { error } = await supabase.from("members").insert({
-      member_id: member.id,
-      full_name: member.fullName,
-      department: member.department,
-      level: member.level,
-      phone: member.phone,
-      committee: member.committee,
-      skills: member.skills || null,
-    });
+    // فحص مسبق حتى لا يُستهلك رقم تسلسلي في محاولة مكررة
+    const { data: existing } = await supabase.from("members").select("id").eq("phone", input.phone).maybeSingle();
+    if (existing) throw new DuplicatePhoneError();
+
+    const { data, error } = await supabase
+      .from("members")
+      .insert({
+        full_name: input.fullName,
+        department: input.department,
+        level: input.level,
+        phone: input.phone,
+        committee: input.committee,
+        skills: input.skills || null,
+      })
+      .select("member_id, created_at")
+      .single();
     if (error?.code === "23505") throw new DuplicatePhoneError();
-    if (error) {
-      console.error("[members] insert failed", error.code, error.message);
+    if (error || !data) {
+      console.error("[members] insert failed", error?.code, error?.message);
       throw new StorageUnavailableError();
     }
-    return member;
+    return { ...input, id: data.member_id, createdAt: data.created_at };
   }
 
   return updateLocal<MemberRecord, MemberRecord>("members", (items) => {
-    if (items.some((m) => m.phone === member.phone)) throw new DuplicatePhoneError();
+    if (items.some((m) => m.phone === input.phone)) throw new DuplicatePhoneError();
+    const next = Math.max(0, ...items.map((m) => Number(m.id) || 0)) + 1;
+    const member: MemberRecord = { ...input, id: formatSerial(next), createdAt: new Date().toISOString(), status: "pending" };
     return { items: [member, ...items], result: member };
   });
 }

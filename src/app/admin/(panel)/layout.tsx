@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ExternalLink, LogOut } from "lucide-react";
+import { CircleUserRound, ExternalLink, LogOut } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { Mark } from "@/components/brand";
 import { logout } from "../actions";
@@ -8,7 +8,7 @@ import { AdminTabs } from "./tabs";
 export const dynamic = "force-dynamic";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
-  await requireAdmin();
+  const admin = await requireAdmin();
 
   return (
     <>
@@ -20,8 +20,17 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             </span>
             <span className="hidden font-display font-bold text-ink sm:block">لوحة القادة</span>
           </Link>
-          <AdminTabs />
+          <AdminTabs president={admin.role === "president"} />
           <div className="ms-auto flex items-center gap-1">
+            <Link
+              href="/admin/account"
+              title={admin.email}
+              aria-label="حسابي"
+              className="flex items-center gap-2 rounded-full px-2.5 py-2 text-xs text-ink/60 hover:bg-parchment hover:text-ink"
+            >
+              <CircleUserRound className="size-4" />
+              <span className="hidden max-w-36 truncate lg:block">{admin.name ?? admin.email}</span>
+            </Link>
             <Link href="/" target="_blank" aria-label="عرض الموقع" title="عرض الموقع" className="grid size-10 place-items-center rounded-full text-ink/60 hover:bg-parchment hover:text-ink">
               <ExternalLink className="size-4" />
             </Link>
