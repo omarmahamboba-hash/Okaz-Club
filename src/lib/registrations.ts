@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { readLocal, StorageUnavailableError, supabase, updateLocal } from "./db";
+import { requireAdmin } from "./auth";
 import type { Member, MembershipInput } from "./membership";
 
 export { StorageUnavailableError };
@@ -181,7 +182,9 @@ export async function attachProof(id: string, token: string, file: File): Promis
 
 /* ---------- جانب القادة ---------- */
 
+/** بيانات كل المنتسبين: للقادة فقط، فالتحقق هنا مهما كان المستدعي */
 export async function listMembers(): Promise<MemberRecord[]> {
+  await requireAdmin();
   if (supabase) {
     const { data, error } = await supabase
       .from("members")

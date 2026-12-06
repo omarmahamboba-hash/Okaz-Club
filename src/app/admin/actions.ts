@@ -12,7 +12,7 @@ import { createAnnouncement, deleteAnnouncement, getAnnouncement, updateAnnounce
 import { after } from "next/server";
 import { feeText } from "@/content/site";
 import { reviewPayment, setDelivered } from "@/lib/registrations";
-import { notifyMember, saveSubscription, subscriptionSchema } from "@/lib/push";
+import { notifyMember, removeAdminSubscriptions, saveSubscription, subscriptionSchema } from "@/lib/push";
 import { updateSettings } from "@/lib/settings";
 
 /* ---------- الدخول ---------- */
@@ -33,10 +33,9 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   const sb = await authClient();
   const { data, error } = await sb.auth.signInWithPassword({ email: email.data, password });
   const admin = data.user ? await findAdmin(email.data) : null;
-  if (error || !admin || (admin.userId && admin.userId !== data.user?.id)) {
+  if (error || !admin?.userId || admin.userId !== data.user?.id) {
     console.warn("[auth] login refused", {
-      reason: error ? `auth: ${error.code ?? error.status} ${error.message}` : !admin ? "not in admins" : "user_id mismatch",
-      linked: Boolean((await findAdmin(email.data))?.userId),
+      reason: error ? `auth: ${error.code ?? error.status} ${error.message}` : !admin ? "not in admins" : !admin.userId ? "admin row not linked" : "user_id mismatch",
     });
     if (data.session) await sb.auth.signOut();
     return { error: GENERIC, email: email.data };
@@ -122,6 +121,7 @@ export async function removeLeader(email: string) {
   // لا يُحذف الرئيس من هنا
   if (!leader || leader.role !== "leader") return;
   await supabase!.from("admins").delete().eq("email", leader.email).eq("role", "leader");
+  await removeAdminSubscriptions(leader.email); // لا تصله إشعارات المنتسبين بعد خروجه
   if (leader.userId) await supabase!.auth.admin.deleteUser(leader.userId);
   revalidatePath("/admin/team");
 }

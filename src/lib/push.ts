@@ -45,6 +45,12 @@ export async function removeSubscription(endpoint: string) {
   await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
 }
 
+/** عند إزالة قائد: تُحذف أجهزته من قائمة إشعارات القادة */
+export async function removeAdminSubscriptions(email: string) {
+  if (!supabase) return;
+  await supabase.from("push_subscriptions").delete().eq("admin_email", email.toLowerCase());
+}
+
 type SubRow = { endpoint: string; p256dh: string; auth: string };
 
 async function sendAll(rows: SubRow[], payload: PushPayload) {
@@ -71,8 +77,12 @@ export async function notifyMember(memberId: string, payload: PushPayload) {
   await sendAll((data as SubRow[]) ?? [], payload);
 }
 
+/** إلى أجهزة القادة الحاليين فقط (من بقي في جدول admins) */
 export async function notifyAdmins(payload: PushPayload) {
   if (!supabase) return;
-  const { data } = await supabase.from("push_subscriptions").select("endpoint, p256dh, auth").not("admin_email", "is", null);
+  const { data: admins } = await supabase.from("admins").select("email");
+  const emails = ((admins as { email: string }[]) ?? []).map((a) => a.email);
+  if (emails.length === 0) return;
+  const { data } = await supabase.from("push_subscriptions").select("endpoint, p256dh, auth").in("admin_email", emails);
   await sendAll((data as SubRow[]) ?? [], payload);
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, CalendarClock, Download, Megaphone, Pin, Plus, UserPlus, Users } from "lucide-react";
 import { committees, departmentCode, departmentGroups } from "@/content/site";
-import { getAdmin } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { listMembers, type MemberRecord } from "@/lib/registrations";
 import { listAnnouncements } from "@/lib/announcements-store";
 import { KINDS, fmtFull, isVisible, sortForDisplay, type Announcement } from "@/lib/announcements";
@@ -65,8 +65,9 @@ function analyse(members: MemberRecord[]) {
 const groupOf = (dept: string) => departmentGroups.find((g) => g.items.some((i) => i.name === dept))?.label ?? "";
 
 export default async function DashboardPage() {
-  const [admin, members, announcements, settings] = await Promise.all([
-    getAdmin(),
+  // التحقق قبل أي قراءة: التخطيط لا يُعاد تنفيذه عند التنقل داخل اللوحة
+  const admin = await requireAdmin();
+  const [members, announcements, settings] = await Promise.all([
     listMembers().catch(() => null),
     listAnnouncements().catch(() => null),
     getSettings(),

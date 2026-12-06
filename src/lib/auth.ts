@@ -47,8 +47,9 @@ export const getAdmin = cache(async (): Promise<Admin | null> => {
   } = await sb.auth.getUser();
   if (!user?.email) return null;
   const admin = await findAdmin(user.email);
-  // الحساب يجب أن يكون هو نفسه المربوط بالقائد
-  if (!admin || (admin.userId && admin.userId !== user.id)) return null;
+  // الحساب يجب أن يكون هو نفسه المربوط بالقائد. صف بلا حساب مربوط لا يفتح اللوحة لأحد،
+  // وإلا لدخل أي حساب Supabase يحمل البريد نفسه
+  if (!admin?.userId || admin.userId !== user.id) return null;
   return admin;
 });
 

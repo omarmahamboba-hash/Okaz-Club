@@ -1,7 +1,10 @@
+import { requireAdmin } from "@/lib/auth";
 import { listMembers } from "@/lib/registrations";
 import { PaymentsQueue } from "./payments-queue";
 
 export default async function PaymentsPage() {
+  // التحقق هنا لا في التخطيط فقط: التخطيط لا يُعاد تنفيذه عند التنقل داخل اللوحة
+  await requireAdmin();
   const members = await listMembers().catch(() => null);
   if (!members) return <p className="rounded-2xl bg-paper p-6 text-sienna">تعذّر الاتصال بقاعدة البيانات.</p>;
 
