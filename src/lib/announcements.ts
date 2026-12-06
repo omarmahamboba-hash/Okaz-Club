@@ -1,3 +1,4 @@
+import { intlLocale, type Locale } from "@/i18n/config";
 import { z } from "zod";
 
 export const KINDS = {
@@ -76,9 +77,9 @@ export function sortForDisplay(list: Announcement[]) {
 }
 
 const TZ = "Africa/Nouakchott";
-export const fmtDay = (iso: string) => new Intl.DateTimeFormat("ar-u-nu-latn", { day: "numeric", timeZone: TZ }).format(new Date(iso));
-export const fmtMonth = (iso: string) => new Intl.DateTimeFormat("ar-u-nu-latn", { month: "long", timeZone: TZ }).format(new Date(iso));
-export const fmtWeekdayTime = (iso: string) =>
-  new Intl.DateTimeFormat("ar-u-nu-latn", { weekday: "long", hour: "numeric", minute: "2-digit", timeZone: TZ }).format(new Date(iso));
+export const fmtDay = (iso: string, lang: Locale = "ar") => new Intl.DateTimeFormat(intlLocale(lang), { day: "numeric", timeZone: TZ }).format(new Date(iso));
+export const fmtMonth = (iso: string, lang: Locale = "ar") => new Intl.DateTimeFormat(intlLocale(lang), { month: "long", timeZone: TZ }).format(new Date(iso));
+export const fmtWeekdayTime = (iso: string, lang: Locale = "ar") =>
+  new Intl.DateTimeFormat(intlLocale(lang), { weekday: "long", hour: "numeric", minute: "2-digit", timeZone: TZ }).format(new Date(iso));
 export const fmtFull = (iso: string) =>
   new Intl.DateTimeFormat("ar-u-nu-latn", { dateStyle: "full", timeStyle: "short", timeZone: TZ }).format(new Date(iso));

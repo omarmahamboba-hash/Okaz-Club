@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { countAwaitingReview } from "@/lib/registrations";
 import { InstallBanner } from "@/components/pwa";
 import { Mark } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme";
 import { logout } from "../actions";
 import { AdminBottomNav, AdminTabs } from "./tabs";
 
@@ -34,6 +35,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
               <CircleUserRound className="size-4" />
               <span className="hidden max-w-36 truncate lg:block">{admin.name ?? admin.email}</span>
             </Link>
+            <ThemeToggle labels={{ toDark: "الوضع الليلي", toLight: "الوضع النهاري" }} className="grid size-10 place-items-center rounded-full text-ink/60 hover:bg-parchment hover:text-ink [&_svg]:size-4" />
             <Link href="/" target="_blank" aria-label="عرض الموقع" title="عرض الموقع" className="grid size-10 place-items-center rounded-full text-ink/60 hover:bg-parchment hover:text-ink">
               <ExternalLink className="size-4" />
             </Link>

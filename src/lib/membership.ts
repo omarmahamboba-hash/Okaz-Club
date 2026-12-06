@@ -19,31 +19,31 @@ export const membershipFields = z.object({
   fullName: z
     .string()
     .trim()
-    .min(5, "اكتب الاسم الكامل (الاسم واللقب)")
-    .max(80, "الاسم طويل جدًا")
-    .regex(/^[\p{L}\s'.\-]+$/u, "الاسم يجب أن يحتوي على حروف فقط"),
-  department: z.enum(departments, { error: "اختر تخصصك" }),
-  level: z.enum(levels, { error: "اختر مستواك الدراسي" }),
+    .min(5, "name_short")
+    .max(80, "name_long")
+    .regex(/^[\p{L}\s'.\-]+$/u, "name_letters"),
+  department: z.enum(departments, { error: "department" }),
+  level: z.enum(levels, { error: "level" }),
   phone: z
     .string()
     .transform(normalizePhone)
-    .pipe(z.string().regex(/^[234]\d{7}$/, "رقم غير صالح — 8 أرقام يبدأ بـ 2 أو 3 أو 4")),
-  committee: z.string().refine((v) => committeeNames.includes(v), "اختر لجنة"),
+    .pipe(z.string().regex(/^[234]\d{7}$/, "phone")),
+  committee: z.string().refine((v) => committeeNames.includes(v), "committee"),
   departmentOther: z
     .string()
     .trim()
-    .max(60, "اسم التخصص طويل جدًا")
-    .regex(/^[\p{L}\s'.\-()]*$/u,"اكتب اسم التخصص بالحروف")
+    .max(60, "other_long")
+    .regex(/^[\p{L}\s'.\-()]*$/u,"other_letters")
     .optional()
     .default(""),
-  skills: z.string().trim().max(300, "300 حرف كحد أقصى").optional().default(""),
+  skills: z.string().trim().max(300, "skills_long").optional().default(""),
 });
 
 /** الاستمارة كاملة: «تخصص آخر» يتطلب كتابة الاسم، ويُحفظ الاسم المكتوب نفسه */
 export const membershipSchema = membershipFields
   .superRefine((v, ctx) => {
     if (v.department === OTHER_DEPARTMENT && v.departmentOther.length < 3) {
-      ctx.addIssue({ code: "custom", path: ["departmentOther"], message: "اكتب اسم تخصصك" });
+      ctx.addIssue({ code: "custom", path: ["departmentOther"], message: "other_required" });
     }
   })
   .transform(({ departmentOther, ...v }) => ({

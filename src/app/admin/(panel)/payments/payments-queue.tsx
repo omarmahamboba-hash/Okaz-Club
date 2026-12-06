@@ -99,9 +99,9 @@ function ProofCard({ m, onDone }: { m: MemberRecord; onDone: (r: "approved" | "r
 
   return (
     <li className={`overflow-hidden rounded-[1.75rem] bg-paper ring-1 ring-brand/8 transition ${pending ? "opacity-60" : ""}`}>
-      <button type="button" onClick={() => setZoom(true)} className="group relative block aspect-[4/3] w-full overflow-hidden bg-ink/90" aria-label="تكبير صورة الإثبات">
+      <button type="button" onClick={() => setZoom(true)} className="group relative block aspect-[4/3] w-full overflow-hidden bg-night/90" aria-label="تكبير صورة الإثبات">
         <img src={src} alt={`إثبات دفع ${m.fullName}`} loading="lazy" className="h-full w-full object-contain transition group-hover:scale-[1.02]" />
-        <span className="absolute end-3 bottom-3 grid size-9 place-items-center rounded-full bg-ink/60 text-paper backdrop-blur">
+        <span className="absolute end-3 bottom-3 grid size-9 place-items-center rounded-full bg-night/60 text-cream backdrop-blur">
           <ZoomIn className="size-4" />
         </span>
       </button>
@@ -158,7 +158,7 @@ function ProofCard({ m, onDone }: { m: MemberRecord; onDone: (r: "approved" | "r
                   key={r}
                   type="button"
                   onClick={() => setReason(r)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${reason === r ? "bg-sienna text-paper" : "bg-paper text-ink/70 ring-1 ring-brand/10"}`}
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${reason === r ? "bg-sienna text-cream" : "bg-paper text-ink/70 ring-1 ring-brand/10"}`}
                 >
                   {r}
                 </button>
@@ -176,7 +176,7 @@ function ProofCard({ m, onDone }: { m: MemberRecord; onDone: (r: "approved" | "r
                 type="button"
                 disabled={pending || reason.trim().length < 3}
                 onClick={() => act(() => rejectPayment(m.id, reason), "rejected")}
-                className="flex flex-1 items-center justify-center gap-2 rounded-full bg-sienna px-4 py-2.5 text-sm font-bold text-paper transition active:scale-[0.97] disabled:opacity-50"
+                className="flex flex-1 items-center justify-center gap-2 rounded-full bg-sienna px-4 py-2.5 text-sm font-bold text-cream transition active:scale-[0.97] disabled:opacity-50"
               >
                 {pending ? <Loader2 className="size-4 animate-spin" /> : <RotateCcw className="size-4" />}
                 أعِده للمنتسب
@@ -191,9 +191,9 @@ function ProofCard({ m, onDone }: { m: MemberRecord; onDone: (r: "approved" | "r
       </div>
 
       {zoom && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[60] grid place-items-center bg-ink/90 p-4 backdrop-blur" onClick={() => setZoom(false)}>
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[60] grid place-items-center bg-night/90 p-4 backdrop-blur" onClick={() => setZoom(false)}>
           <img src={src} alt="" className="max-h-full max-w-full rounded-2xl object-contain" />
-          <button type="button" aria-label="إغلاق" className="absolute end-4 top-[calc(1rem+env(safe-area-inset-top))] grid size-11 place-items-center rounded-full bg-paper/15 text-paper">
+          <button type="button" aria-label="إغلاق" className="absolute end-4 top-[calc(1rem+env(safe-area-inset-top))] grid size-11 place-items-center rounded-full bg-cream/15 text-cream">
             <X className="size-5" />
           </button>
         </div>

@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, Camera, Check, CheckCircle2, Clock3, Hourglass, ImagePlus, Loader2, PartyPopper, RefreshCw } from "lucide-react";
-import { club, contacts, feeText, whatsappLink } from "@/content/site";
+import { club, contacts, whatsappLink } from "@/content/site";
+import { feeText, fill } from "@/i18n";
+import { useI18n } from "@/i18n/provider";
 import type { Member } from "@/lib/membership";
 import { WhatsAppIcon } from "@/components/brand";
 import { PushSetup } from "@/components/push-setup";
@@ -10,13 +12,9 @@ import { fetchProgress, uploadProof, type ProgressResult } from "./actions";
 import { FeeBox } from "./fee-box";
 
 type Progress = Extract<ProgressResult, { ok: true }>["progress"];
-type Status = Progress["status"];
+export type Status = Progress["status"];
 
-const PHASES = [
-  { key: "pay", label: "الدفع" },
-  { key: "review", label: "المراجعة" },
-  { key: "collect", label: "الاستلام" },
-] as const;
+const PHASES = ["pay", "review", "collect"] as const;
 const phaseOf = (s: Status) => (s === "pending" ? 0 : s === "review" ? 1 : 2);
 
 /** تصغير لقطة الشاشة في الهاتف قبل رفعها: أسرع على الإنترنت الضعيف */
@@ -35,10 +33,17 @@ async function compress(file: File): Promise<Blob> {
   }
 }
 
-export function MembershipProgress({ member }: { member: Member & { token?: string } }) {
+export function MembershipProgress({ member, onStatus }: { member: Member & { token?: string }; onStatus?: (s: Status) => void }) {
+  const { lang, t } = useI18n();
   const token = member.token;
   const [progress, setProgress] = useState<Progress | null>(null);
   const [problem, setProblem] = useState<string | null>(token ? null : "legacy");
+
+  // البطاقة فوقنا تحتاج الحالة: لتُختم حين يُقبل الدفع
+  const status = progress?.status;
+  useEffect(() => {
+    if (status) onStatus?.(status);
+  }, [status, onStatus]);
 
   const refresh = useCallback(async () => {
     if (!token) return;
@@ -62,43 +67,43 @@ export function MembershipProgress({ member }: { member: Member & { token?: stri
     return () => clearInterval(t);
   }, [progress?.status, refresh]);
 
-  const help = whatsappLink(contacts[0].wa, `السلام عليكم فريق ${club.name}، رقمي التسلسلي ${member.id} (${member.fullName}).`);
+  const help = whatsappLink(contacts[0].wa, fill(t.progress.helpMessage, { id: member.id, name: member.fullName }));
 
   if (problem) {
     return (
       <div className="space-y-3 rounded-3xl border border-brand/10 bg-paper p-5">
         <p className="text-sm leading-7 text-ink/70">
-          لمتابعة طلبك أو إرسال إثبات الدفع ({feeText})، راسل فريق الانتساب مع رقمك التسلسلي <b dir="ltr">{member.id}</b>.
+          {fill(t.progress.legacy, { fee: feeText(lang) })} <b dir="ltr">{member.id}</b>.
         </p>
         <FeeBox compact />
         <a href={help} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-full bg-[#1f8f4e] py-3 font-bold text-white">
-          <WhatsAppIcon className="size-5" /> راسل فريق الانتساب
+          <WhatsAppIcon className="size-5" /> {t.progress.contactTeam}
         </a>
       </div>
     );
   }
 
-  if (!progress) return <div className="h-48 animate-pulse rounded-3xl bg-parchment/70" aria-label="جارٍ التحميل" />;
+  if (!progress) return <div className="h-48 animate-pulse rounded-3xl bg-parchment/70" aria-label={t.progress.loading} />;
 
   const phase = phaseOf(progress.status);
 
   return (
-    <section className="overflow-hidden rounded-[1.75rem] border border-brand/10 bg-paper" aria-label="حالة انتسابك">
+    <section className="overflow-hidden rounded-[1.75rem] border border-brand/10 bg-paper" aria-label={t.progress.label}>
       {/* شريط المراحل */}
       <ol className="flex items-center gap-2 border-b border-brand/8 bg-parchment/50 px-4 py-3.5">
         {PHASES.map((p, i) => {
           const done = i < phase || progress.status === "card_delivered";
           const current = i === phase && progress.status !== "card_delivered";
           return (
-            <li key={p.key} className="flex flex-1 items-center gap-2">
+            <li key={p} className="flex flex-1 items-center gap-2">
               <span
                 className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold transition-colors ${
-                  done ? "bg-[#1f8f4e] text-white" : current ? "bg-brand text-paper ring-4 ring-brand/15" : "bg-sand text-ink/40"
+                  done ? "bg-[#1f8f4e] text-white" : current ? "bg-brand text-cream ring-4 ring-brand/15" : "bg-sand text-ink/40"
                 }`}
               >
                 {done ? <Check className="size-4" strokeWidth={3} /> : i + 1}
               </span>
-              <span className={`text-xs font-bold ${done || current ? "text-ink" : "text-ink/40"}`}>{p.label}</span>
+              <span className={`text-xs font-bold ${done || current ? "text-ink" : "text-ink/40"}`}>{t.progress.phases[i]}</span>
               {i < PHASES.length - 1 && <span className={`h-0.5 flex-1 rounded-full ${i < phase ? "bg-[#1f8f4e]" : "bg-sand"}`} />}
             </li>
           );
@@ -112,30 +117,30 @@ export function MembershipProgress({ member }: { member: Member & { token?: stri
 
         {progress.status === "review" && (
           <>
-            <Headline icon={<Hourglass className="size-6" />} tone="gold" title="وصل إثباتك، وهو قيد المراجعة">
-              يراجعه أحد القادة في أقرب وقت. يمكنك إغلاق الصفحة، وسنُعلمك فور قبوله.
+            <Headline icon={<Hourglass className="size-6" />} tone="gold" title={t.progress.reviewTitle}>
+              {t.progress.reviewText}
             </Headline>
             <PushSetup audience={{ id: member.id, token: token! }} />
             <button type="button" onClick={refresh} className="mx-auto flex items-center gap-1.5 text-xs font-semibold text-ink/50 hover:text-brand">
-              <RefreshCw className="size-3.5" /> تحديث الحالة
+              <RefreshCw className="size-3.5" /> {t.progress.refresh}
             </button>
           </>
         )}
 
         {progress.status === "approved" && (
           <>
-            <Headline icon={<PartyPopper className="size-6" />} tone="green" title="تم قبول انتسابك!">
-              تأكّد دفعك. استلم بطاقتك الورقية من فريق الانتساب في الكلية، واذكر رقمك <b dir="ltr">{member.id}</b>.
+            <Headline icon={<PartyPopper className="size-6" />} tone="green" title={t.progress.approvedTitle}>
+              {t.progress.approvedText} <b dir="ltr">{member.id}</b>.
             </Headline>
             <a href={help} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-full bg-[#1f8f4e] py-3 font-bold text-white active:scale-[0.98]">
-              <WhatsAppIcon className="size-5" /> نسّق موعد الاستلام
+              <WhatsAppIcon className="size-5" /> {t.progress.arrange}
             </a>
           </>
         )}
 
         {progress.status === "card_delivered" && (
-          <Headline icon={<CheckCircle2 className="size-6" />} tone="green" title={`مرحبًا بك في ${club.shortName}`}>
-            استلمت بطاقتك، وأصبحت عضوًا في {club.name} لموسم {club.season}.
+          <Headline icon={<CheckCircle2 className="size-6" />} tone="green" title={t.progress.deliveredTitle}>
+            {fill(t.progress.deliveredText, { season: club.season })}
           </Headline>
         )}
       </div>
@@ -144,6 +149,8 @@ export function MembershipProgress({ member }: { member: Member & { token?: stri
 }
 
 function PayStep({ member, token, note, onUploaded }: { member: Member; token: string; note: string | null; onUploaded: (p: Progress) => void }) {
+  const { lang, t } = useI18n();
+  const errorText = (k: string) => (t.errors as Record<string, string>)[k] ?? k;
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<Blob | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -155,7 +162,7 @@ function PayStep({ member, token, note, onUploaded }: { member: Member; token: s
   async function pick(f: File | undefined) {
     setError(null);
     if (!f) return;
-    if (!f.type.startsWith("image/")) return setError("اختر صورة (لقطة شاشة التحويل).");
+    if (!f.type.startsWith("image/")) return setError(t.errors.proof_not_image);
     const small = await compress(f);
     setFile(small);
     setPreview(URL.createObjectURL(small));
@@ -172,7 +179,7 @@ function PayStep({ member, token, note, onUploaded }: { member: Member; token: s
     const r = await uploadProof(fd).catch(() => null);
     setBusy(false);
     if (r?.ok) onUploaded(r.progress);
-    else setError(r && !r.ok ? r.error : "تعذّر الإرسال. تحقق من اتصالك وحاول مجددًا.");
+    else setError(r && !r.ok ? errorText(r.error) : t.errors.proof_network);
   }
 
   return (
@@ -181,27 +188,28 @@ function PayStep({ member, token, note, onUploaded }: { member: Member; token: s
         <div role="alert" className="flex items-start gap-2.5 rounded-2xl bg-sienna/10 p-3.5 text-sm text-brand-deep">
           <AlertCircle className="mt-0.5 size-5 shrink-0" />
           <p>
-            <b>لم يُقبل الإثبات السابق:</b> {note}
-            {/[.!؟]$/.test(note) ? " " : ". "}ارفع صورة جديدة.
+            <b>{t.progress.rejected}</b> <bdi>{note}</bdi>
+            {/[.!؟]$/.test(note) ? " " : ". "}
+            {t.progress.uploadAgain}
           </p>
         </div>
       )}
 
       <div>
-        <p className="mb-2 text-sm font-bold text-ink">١. ادفع {feeText} على أحد الرقمين</p>
+        <p className="mb-2 text-sm font-bold text-ink">{fill(t.progress.payStep, { fee: feeText(lang) })}</p>
         <FeeBox compact />
       </div>
 
       <div>
-        <p className="mb-2 text-sm font-bold text-ink">٢. ارفع لقطة شاشة التحويل</p>
+        <p className="mb-2 text-sm font-bold text-ink">{t.progress.uploadStep}</p>
         <input ref={input} type="file" accept="image/*" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
         {preview ? (
           <div className="flex items-center gap-3 rounded-2xl bg-parchment/70 p-2.5">
-            <img src={preview} alt="معاينة الإثبات" className="size-20 shrink-0 rounded-xl object-cover ring-1 ring-brand/10" />
+            <img src={preview} alt={t.progress.previewAlt} className="size-20 shrink-0 rounded-xl object-cover ring-1 ring-brand/10" />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-ink">الصورة جاهزة</p>
+              <p className="text-sm font-semibold text-ink">{t.progress.imageReady}</p>
               <button type="button" onClick={() => input.current?.click()} className="mt-1 text-xs font-semibold text-brand">
-                تغيير الصورة
+                {t.progress.changeImage}
               </button>
             </div>
           </div>
@@ -214,9 +222,9 @@ function PayStep({ member, token, note, onUploaded }: { member: Member; token: s
             <span className="grid size-12 place-items-center rounded-full bg-brand/10 text-brand">
               <ImagePlus className="size-6" />
             </span>
-            <span className="font-bold text-ink">اختر الصورة من هاتفك</span>
+            <span className="font-bold text-ink">{t.progress.pickImage}</span>
             <span className="flex items-center gap-1 text-xs text-ink/50">
-              <Camera className="size-3.5" /> لقطة شاشة من بنكيلي أو مصرفي تظهر المبلغ والرقم
+              <Camera className="size-3.5" /> {t.progress.pickHint}
             </span>
           </button>
         )}
@@ -228,10 +236,10 @@ function PayStep({ member, token, note, onUploaded }: { member: Member; token: s
         type="button"
         onClick={send}
         disabled={!file || busy}
-        className="flex w-full touch-manipulation items-center justify-center gap-2 rounded-full bg-brand py-3.5 font-display font-bold text-paper shadow-[0_14px_30px_-16px_var(--color-brand)] transition hover:bg-brand-deep active:scale-[0.98] disabled:opacity-40 disabled:shadow-none"
+        className="flex w-full touch-manipulation items-center justify-center gap-2 rounded-full bg-brand py-3.5 font-display font-bold text-cream shadow-[0_14px_30px_-16px_var(--color-brand)] transition hover:bg-brand-deep active:scale-[0.98] disabled:opacity-40 disabled:shadow-none"
       >
         {busy ? <Loader2 className="size-5 animate-spin" /> : <Clock3 className="size-5" />}
-        {busy ? "جارٍ الإرسال…" : "أرسل الإثبات للمراجعة"}
+        {busy ? t.progress.sendingProof : t.progress.sendProof}
       </button>
     </div>
   );

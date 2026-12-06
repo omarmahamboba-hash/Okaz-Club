@@ -56,7 +56,7 @@ export function LoginForm() {
       )}
       <button
         disabled={pending}
-        className="!mt-5 flex w-full items-center justify-center rounded-full bg-brand py-3.5 font-display font-bold text-paper transition hover:bg-brand-deep active:scale-[0.99] disabled:opacity-70"
+        className="!mt-5 flex w-full items-center justify-center rounded-full bg-brand py-3.5 font-display font-bold text-cream transition hover:bg-brand-deep active:scale-[0.99] disabled:opacity-70"
       >
         {pending ? <Loader2 className="size-5 animate-spin" /> : "دخول"}
       </button>

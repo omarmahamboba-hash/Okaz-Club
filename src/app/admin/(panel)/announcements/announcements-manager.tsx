@@ -43,7 +43,7 @@ export function AnnouncementsManager({ items, startNew }: { items: Announcement[
         {!draft && (
           <button
             onClick={() => setDraft(EMPTY)}
-            className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-3 font-semibold text-paper shadow-[0_14px_30px_-16px_var(--color-brand)] transition hover:bg-brand-deep active:scale-[0.98]"
+            className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-3 font-semibold text-cream shadow-[0_14px_30px_-16px_var(--color-brand)] transition hover:bg-brand-deep active:scale-[0.98]"
           >
             <Plus className="size-5" /> إعلان جديد
           </button>
@@ -243,7 +243,7 @@ function Editor({ initial, onClose }: { initial: Draft; onClose: () => void }) {
           )}
 
           <div className="flex items-center gap-3 pt-1">
-            <button disabled={pending} className="inline-flex min-w-32 items-center justify-center gap-2 rounded-full bg-brand px-6 py-3 font-semibold text-paper transition hover:bg-brand-deep active:scale-[0.98] disabled:opacity-70">
+            <button disabled={pending} className="inline-flex min-w-32 items-center justify-center gap-2 rounded-full bg-brand px-6 py-3 font-semibold text-cream transition hover:bg-brand-deep active:scale-[0.98] disabled:opacity-70">
               {pending ? <Loader2 className="size-5 animate-spin" /> : initial.id ? "حفظ" : "نشر الإعلان"}
             </button>
             <button type="button" onClick={onClose} className="rounded-full px-5 py-3 font-medium text-ink/60 hover:bg-parchment">

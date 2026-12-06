@@ -251,3 +251,14 @@ export async function countAwaitingReview(): Promise<number> {
   const { count } = await supabase.from("members").select("id", { count: "exact", head: true }).eq("status", "review");
   return count ?? 0;
 }
+
+/** عدد المنتسبين هذا الموسم (عدّاد الصفحة الرئيسية). لا يُفشل الصفحة إن تعذّر */
+export async function countMembers(): Promise<number | null> {
+  try {
+    if (!supabase) return (await readLocal<MemberRecord>("members")).length;
+    const { count, error } = await supabase.from("members").select("id", { count: "exact", head: true });
+    return error ? null : (count ?? 0);
+  } catch {
+    return null;
+  }
+}

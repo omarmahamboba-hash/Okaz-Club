@@ -6,7 +6,11 @@ import { cookies } from "next/headers";
  * عميل Supabase Auth على الخادم (جلسة القائد في كعكات httpOnly).
  * المفتاح المستخدم هو المفتاح العام (publishable)، ولا يُرسل إلى المتصفح أصلًا.
  */
-export const authConfigured = () => Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY);
+const AUTH_VARS = ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SERVICE_ROLE_KEY"] as const;
+
+/** أسماء المتغيرات الناقصة على الخادم (الأسماء فقط، لا القيم) */
+export const missingAuthVars = () => AUTH_VARS.filter((k) => !process.env[k]);
+export const authConfigured = () => missingAuthVars().length === 0;
 
 export async function authClient() {
   const store = await cookies();

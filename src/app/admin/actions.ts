@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { emailSchema, findAdmin, generatePassword, passwordSchema, requireAdmin, requirePresident } from "@/lib/auth";
-import { authClient, authConfigured } from "@/lib/supabase-auth";
+import { authClient, authConfigured, missingAuthVars } from "@/lib/supabase-auth";
 import { supabase } from "@/lib/db";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { announcementSchema, type AnnouncementInput } from "@/lib/announcements";
@@ -13,6 +13,7 @@ import { after } from "next/server";
 import { feeText } from "@/content/site";
 import { reviewPayment, setDelivered } from "@/lib/registrations";
 import { notifyMember, saveSubscription, subscriptionSchema } from "@/lib/push";
+import { updateSettings } from "@/lib/settings";
 
 /* ---------- الدخول ---------- */
 
@@ -21,7 +22,7 @@ export type LoginState = { error?: string; email?: string };
 const GENERIC = "البريد أو كلمة المرور غير صحيحة.";
 
 export async function login(_prev: LoginState, formData: FormData): Promise<LoginState> {
-  if (!authConfigured()) return { error: "تسجيل الدخول غير مفعّل على الخادم." };
+  if (!authConfigured()) return { error: `تسجيل الدخول غير مفعّل على الخادم: ينقص ${missingAuthVars().join("، ")}.` };
   const email = emailSchema.safeParse(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
   if (!email.success || !password) return { error: GENERIC, email: String(formData.get("email") ?? "") };
@@ -130,7 +131,7 @@ export async function removeLeader(email: string) {
 export type SaveState = { ok?: boolean; error?: string; fieldErrors?: Partial<Record<keyof AnnouncementInput, string>> };
 
 function refresh() {
-  revalidatePath("/");
+  revalidatePath("/[lang]", "page"); // الرئيسية باللغتين
   revalidatePath("/admin");
   revalidatePath("/admin/announcements");
 }
@@ -243,5 +244,20 @@ export async function subscribeAdmin(sub: unknown): Promise<{ ok: boolean }> {
   const parsed = subscriptionSchema.safeParse(sub);
   if (!parsed.success) return { ok: false };
   await saveSubscription(parsed.data, { adminEmail: admin.email });
+  return { ok: true };
+}
+
+/* ---------- إعدادات الموقع ---------- */
+
+/** إظهار عدّاد المنتسبين في الصفحة الرئيسية أو إخفاؤه */
+export async function setMemberCounter(show: boolean): Promise<{ ok: boolean }> {
+  await requireAdmin();
+  try {
+    await updateSettings({ showMemberCounter: Boolean(show) });
+  } catch {
+    return { ok: false };
+  }
+  revalidatePath("/[lang]", "page"); // الرئيسية باللغتين
+  revalidatePath("/admin");
   return { ok: true };
 }

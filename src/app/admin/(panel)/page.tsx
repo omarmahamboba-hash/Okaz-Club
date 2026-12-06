@@ -7,6 +7,8 @@ import { listAnnouncements } from "@/lib/announcements-store";
 import { KINDS, fmtFull, isVisible, sortForDisplay, type Announcement } from "@/lib/announcements";
 import { DuneLines } from "@/components/brand";
 import { PushSetup } from "@/components/push-setup";
+import { getSettings } from "@/lib/settings";
+import { CounterToggle } from "./counter-toggle";
 
 const DAY = 86_400_000;
 const dayKey = (d: Date | string) => new Date(d).toISOString().slice(0, 10);
@@ -63,10 +65,11 @@ function analyse(members: MemberRecord[]) {
 const groupOf = (dept: string) => departmentGroups.find((g) => g.items.some((i) => i.name === dept))?.label ?? "";
 
 export default async function DashboardPage() {
-  const [admin, members, announcements] = await Promise.all([
+  const [admin, members, announcements, settings] = await Promise.all([
     getAdmin(),
     listMembers().catch(() => null),
     listAnnouncements().catch(() => null),
+    getSettings(),
   ]);
   if (!members) return <p className="rounded-2xl bg-paper p-6 text-sienna">تعذّر الاتصال بقاعدة البيانات.</p>;
 
@@ -77,22 +80,22 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-5 sm:space-y-6">
       {/* الترحيب + الرقم الأهم */}
-      <section className="grain relative overflow-hidden rounded-[2rem] bg-ink p-6 text-paper sm:p-8">
+      <section className="grain relative overflow-hidden rounded-[2rem] bg-night p-6 text-cream sm:p-8">
         <DuneLines className="pointer-events-none absolute inset-x-0 bottom-0 h-40 w-full text-clay/30" />
         <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs text-paper/50">{fullDate()}</p>
+            <p className="text-xs text-cream/50">{fullDate()}</p>
             <h1 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
               {greeting()}
               {firstName && <span className="text-gold">، {firstName}</span>}
             </h1>
-            <p className="mt-2 text-sm text-paper/60">
+            <p className="mt-2 text-sm text-cream/60">
               {s.today > 0 ? `انضم اليوم ${s.today} ${s.today === 1 ? "منتسب جديد" : "منتسبين جدد"}.` : "لا تسجيلات جديدة اليوم بعد."}
             </p>
           </div>
           <div className="flex items-end gap-5">
             <div className="text-end">
-              <p className="text-xs text-paper/50">إجمالي المنتسبين</p>
+              <p className="text-xs text-cream/50">إجمالي المنتسبين</p>
               <p className="font-display text-6xl font-black leading-none text-gold tabular-nums sm:text-7xl">{s.total}</p>
             </div>
             <Trend data={s.trend} />
@@ -105,7 +108,7 @@ export default async function DashboardPage() {
           <Quick href="/admin/members" icon={<Users className="size-4" />}>
             المنتسبون
           </Quick>
-          <a href="/admin/members/export" className="inline-flex items-center gap-2 rounded-full bg-paper/10 px-4 py-2.5 text-sm font-semibold text-paper ring-1 ring-paper/15 transition hover:bg-paper/15 active:scale-[0.97]">
+          <a href="/admin/members/export" className="inline-flex items-center gap-2 rounded-full bg-cream/10 px-4 py-2.5 text-sm font-semibold text-cream ring-1 ring-cream/15 transition hover:bg-cream/15 active:scale-[0.97]">
             <Download className="size-4" /> Excel
           </a>
         </div>
@@ -200,6 +203,8 @@ export default async function DashboardPage() {
           )}
         </Panel>
       </div>
+
+      <CounterToggle initial={settings.showMemberCounter} count={members.length} />
     </div>
   );
 }
@@ -227,7 +232,7 @@ function Quick({ href, icon, children, primary }: { href: string; icon: React.Re
     <Link
       href={href}
       className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition active:scale-[0.97] ${
-        primary ? "bg-gold text-ink hover:bg-gold-soft" : "bg-paper/10 text-paper ring-1 ring-paper/15 hover:bg-paper/15"
+        primary ? "bg-gold text-night hover:bg-gold-soft" : "bg-cream/10 text-cream ring-1 ring-cream/15 hover:bg-cream/15"
       }`}
     >
       {icon}

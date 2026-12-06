@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { club } from "@/content/site";
+import type { Dict } from "@/i18n";
 
 /** الشعار الكامل (الخريطة + الاسم) من ملف SVG الرسمي */
 export function Logo({ className = "", priority = false }: { className?: string; priority?: boolean }) {
@@ -24,40 +25,67 @@ export function Mark({ className = "" }: { className?: string }) {
   );
 }
 
-export function BrandLink({ tone = "dark" }: { tone?: "dark" | "light" }) {
+/** الاسم والكلية بلغة الصفحة؛ home رابط الرئيسية بلغتها */
+export function BrandLink({ tone = "dark", t, home = "/" }: { tone?: "dark" | "light"; t: Dict; home?: string }) {
   return (
-    <Link href="/" className="group flex items-center gap-3" aria-label={`${club.name} — الصفحة الرئيسية`}>
+    <Link href={home} className="group flex items-center gap-3" aria-label={t.header.homeLink}>
       <span
         className={`grid size-12 place-items-center rounded-full ring-1 transition-transform duration-500 group-hover:-rotate-3 ${
-          tone === "light" ? "bg-paper ring-gold/50" : "bg-paper ring-brand/20"
+          tone === "light" ? "bg-cream ring-gold/50" : "bg-cream ring-brand/20"
         }`}
       >
         <Mark className="h-8 w-auto" />
       </span>
       <span className="leading-tight">
-        <span className={`block font-display text-[1.05rem] font-bold ${tone === "light" ? "text-paper" : "text-ink"}`}>
-          {club.name}
+        <span className={`block font-display text-[1.05rem] font-bold ${tone === "light" ? "text-cream" : "text-ink"}`}>
+          {t.club.name}
         </span>
-        <span className={`block text-xs ${tone === "light" ? "text-gold-soft/80" : "text-brand/80"}`}>{club.faculty}</span>
+        <span className={`block text-xs ${tone === "light" ? "text-gold-soft/80" : "text-brand/80"}`}>{t.club.faculty}</span>
       </span>
     </Link>
   );
 }
 
 /** خطوط الكثبان — مستوحاة من تموجات الرمل في الشعار */
-export function DuneLines({ className = "" }: { className?: string }) {
+const duneLine = (i: number) =>
+  `M-20 ${150 + i * 18} C 200 ${90 + i * 18}, 380 ${210 + i * 16}, 620 ${150 + i * 17} S 1000 ${100 + i * 19}, 1220 ${160 + i * 17}`;
+
+function DunePaths({ only, crisp = false }: { only?: (i: number) => boolean; crisp?: boolean }) {
+  return Array.from({ length: 14 }, (_, i) =>
+    only && !only(i) ? null : <path key={i} d={duneLine(i)} stroke="currentColor" strokeWidth={1} opacity={0.35 - i * 0.018} vectorEffect={crisp ? "non-scaling-stroke" : undefined} />,
+  );
+}
+
+/** طبقات الحركة: كل ثلث من الخطوط ينجرف بسرعة مختلفة، فتبدو الرمال وكأن الريح تحرّكها */
+const DUNE_LAYERS = [
+  { d: "19s", delay: "0s" },
+  { d: "26s", delay: "-9s" },
+  { d: "33s", delay: "-17s" },
+];
+
+export function DuneLines({ className = "", animated = false }: { className?: string; animated?: boolean }) {
+  if (!animated) {
+    return (
+      <svg viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden className={className} fill="none">
+        <DunePaths />
+      </svg>
+    );
+  }
   return (
-    <svg viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden className={className} fill="none">
-      {Array.from({ length: 14 }, (_, i) => (
-        <path
-          key={i}
-          d={`M-20 ${150 + i * 18} C 200 ${90 + i * 18}, 380 ${210 + i * 16}, 620 ${150 + i * 17} S 1000 ${100 + i * 19}, 1220 ${160 + i * 17}`}
-          stroke="currentColor"
-          strokeWidth={1}
-          opacity={0.35 - i * 0.018}
-        />
+    <div aria-hidden className={`dune-parallax ${className}`}>
+      {DUNE_LAYERS.map((layer, k) => (
+        <svg
+          key={k}
+          viewBox="0 0 1200 400"
+          preserveAspectRatio="none"
+          fill="none"
+          className="dune-layer absolute inset-y-0 -left-[4%] h-full w-[108%]"
+          style={{ "--dune-d": layer.d, "--dune-delay": layer.delay } as React.CSSProperties}
+        >
+          <DunePaths only={(i) => i % 3 === k} crisp />
+        </svg>
       ))}
-    </svg>
+    </div>
   );
 }
 

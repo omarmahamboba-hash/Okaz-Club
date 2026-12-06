@@ -14,12 +14,12 @@ export async function joinClub(_prev: JoinState, formData: FormData): Promise<Jo
 
   // فخ للروبوتات: حقل مخفي لا يملؤه البشر
   if (String(formData.get("website") ?? "") !== "") {
-    return { status: "error", message: "تعذّر إرسال الطلب." };
+    return { status: "error", message: "form_bot" };
   }
 
   const ip = clientIp(await headers());
   if (!(await rateLimit(`join:${ip}`))) {
-    return { status: "error", message: "عدد كبير من المحاولات. حاول بعد قليل.", values };
+    return { status: "error", message: "form_rate", values };
   }
 
   const parsed = membershipSchema.safeParse(values);
@@ -30,8 +30,8 @@ export async function joinClub(_prev: JoinState, formData: FormData): Promise<Jo
       fieldErrors[k] ??= issue.message;
     }
     // تُعرض مع بقية الأخطاء دفعة واحدة (zod لا يفحصها إلا بعد صحة الحقول الأخرى)
-    if (values.department === OTHER_DEPARTMENT && values.departmentOther.trim().length < 3) fieldErrors.departmentOther ??= "اكتب اسم تخصصك";
-    return { status: "error", message: "راجع الحقول المحددة.", fieldErrors, values };
+    if (values.department === OTHER_DEPARTMENT && values.departmentOther.trim().length < 3) fieldErrors.departmentOther ??= "other_required";
+    return { status: "error", message: "form_check", fieldErrors, values };
   }
 
   try {
@@ -41,12 +41,12 @@ export async function joinClub(_prev: JoinState, formData: FormData): Promise<Jo
     if (e instanceof DuplicatePhoneError) {
       return {
         status: "error",
-        message: "هذا الرقم مسجّل من قبل. تواصل مع فريق الانتساب إن احتجت تعديل بياناتك.",
-        fieldErrors: { phone: "الرقم مسجّل مسبقًا" },
+        message: "form_duplicate",
+        fieldErrors: { phone: "phone_taken" },
         values,
       };
     }
-    return { status: "error", message: "التسجيل غير متاح الآن. حاول لاحقًا أو راسلنا عبر واتساب.", values };
+    return { status: "error", message: "form_unavailable", values };
   }
 }
 
@@ -62,8 +62,8 @@ export async function fetchProgress(id: string, token: string): Promise<Progress
   try {
     return { ok: true, progress: await getProgress(String(id), String(token)) };
   } catch (e) {
-    if (e instanceof AccessDeniedError) return { ok: false, error: "تعذّر التحقق من طلبك.", gone: true };
-    return { ok: false, error: "تعذّر الاتصال. حاول بعد قليل." };
+    if (e instanceof AccessDeniedError) return { ok: false, error: "progress_denied", gone: true };
+    return { ok: false, error: "progress_offline" };
   }
 }
 
@@ -73,12 +73,12 @@ export async function uploadProof(formData: FormData): Promise<ProgressResult> {
   const token = String(formData.get("token") ?? "");
   const file = formData.get("proof");
 
-  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "اختر صورة التحويل أولًا." };
-  if (!PROOF_TYPES.includes(file.type)) return { ok: false, error: "الملف يجب أن يكون صورة (JPG أو PNG)." };
-  if (file.size > MAX_PROOF) return { ok: false, error: "الصورة كبيرة جدًا (3 ميغابايت كحد أقصى)." };
+  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "proof_missing" };
+  if (!PROOF_TYPES.includes(file.type)) return { ok: false, error: "proof_type" };
+  if (file.size > MAX_PROOF) return { ok: false, error: "proof_size" };
 
   const ip = clientIp(await headers());
-  if (!(await rateLimit(`proof:${ip}`, 10, 60 * 60_000))) return { ok: false, error: "محاولات كثيرة. حاول بعد قليل." };
+  if (!(await rateLimit(`proof:${ip}`, 10, 60 * 60_000))) return { ok: false, error: "proof_rate" };
 
   try {
     const { member } = await attachProof(id, token, file);
@@ -95,8 +95,8 @@ export async function uploadProof(formData: FormData): Promise<ProgressResult> {
     }
     return { ok: true, progress: { status: member.status, reviewNote: member.reviewNote, proofUploadedAt: member.proofUploadedAt } };
   } catch (e) {
-    if (e instanceof AccessDeniedError) return { ok: false, error: "تعذّر التحقق من طلبك. راسل فريق الانتساب.", gone: true };
-    return { ok: false, error: "تعذّر رفع الصورة الآن. حاول بعد قليل." };
+    if (e instanceof AccessDeniedError) return { ok: false, error: "proof_denied", gone: true };
+    return { ok: false, error: "proof_failed" };
   }
 }
 

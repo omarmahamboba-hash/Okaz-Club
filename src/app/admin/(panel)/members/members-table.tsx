@@ -7,7 +7,7 @@ import type { MemberRecord, MemberStatus } from "@/lib/registrations";
 
 const STATUSES = ["pending", "review", "approved", "card_delivered"] as const;
 const STATUS_TONE: Record<MemberStatus, string> = {
-  pending: "bg-ink/6 text-ink/55",
+  pending: "bg-night/6 text-ink/55",
   review: "bg-gold/25 text-ochre",
   approved: "bg-[#1f8f4e]/12 text-[#1f8f4e]",
   card_delivered: "bg-brand/10 text-brand",
@@ -103,11 +103,11 @@ export function MembersTable({ members, initialStatus = "" }: { members: MemberR
               onClick={() => setStatus(v)}
               aria-pressed={status === v}
               className={`inline-flex shrink-0 touch-manipulation items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition active:scale-95 ${
-                status === v ? "bg-ink text-paper" : "bg-paper text-ink/65 ring-1 ring-brand/10 hover:text-ink"
+                status === v ? "bg-night text-cream" : "bg-paper text-ink/65 ring-1 ring-brand/10 hover:text-ink"
               }`}
             >
               {label}
-              <span className={`rounded-full px-1.5 text-xs tabular-nums ${status === v ? "bg-paper/15" : "bg-sand text-brand"}`}>{counts[v]}</span>
+              <span className={`rounded-full px-1.5 text-xs tabular-nums ${status === v ? "bg-cream/15" : "bg-sand text-brand"}`}>{counts[v]}</span>
             </button>
           ))}
           {filtering && (

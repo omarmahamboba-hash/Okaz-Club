@@ -33,8 +33,8 @@ export const membershipFee = {
   amount: 10,
   currency: "MRU",
   methods: [
-    { name: "بنكيلي", number: "49201879" },
-    { name: "مصرفي", number: "27594979" },
+    { key: "bankily", name: "بنكيلي", number: "49201879" },
+    { key: "masrvi", name: "مصرفي", number: "27594979" },
   ],
 } as const;
 

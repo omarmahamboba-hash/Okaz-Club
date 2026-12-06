@@ -14,7 +14,7 @@ export function Avatar({
   shape?: string;
 }) {
   return (
-    <span className={`relative @container inline-grid shrink-0 place-items-center overflow-hidden bg-gradient-to-br from-brand to-umber ${shape} ${className}`}>
+    <span className={`relative @container inline-grid shrink-0 place-items-center overflow-hidden bg-gradient-to-br from-brand to-[#472319] ${shape} ${className}`}>
       {leader.photo ? (
         <Image src={leader.photo} alt={leader.name} fill sizes={sizes} className="object-cover" />
       ) : (

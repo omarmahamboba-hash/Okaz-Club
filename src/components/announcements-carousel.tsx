@@ -2,6 +2,8 @@
 
 import { Children, useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { fill } from "@/i18n";
+import { useI18n } from "@/i18n/provider";
 
 const INTERVAL = 6000;
 
@@ -11,6 +13,7 @@ const INTERVAL = 6000;
  * السحب باليد يعمل طبيعيًا لأنه مبني على التمرير الأفقي (scroll-snap).
  */
 export function AnnouncementsCarousel({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
   const slides = Children.toArray(children);
   const count = slides.length;
   const track = useRef<HTMLDivElement>(null);
@@ -72,7 +75,7 @@ export function AnnouncementsCarousel({ children }: { children: React.ReactNode 
     <div
       className="relative"
       role="region"
-      aria-roledescription="شريط إعلانات"
+      aria-roledescription={t.announcements.carousel}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={() => setPaused(true)}
@@ -94,14 +97,14 @@ export function AnnouncementsCarousel({ children }: { children: React.ReactNode 
       {count > 1 && (
         <div className="mt-4 flex items-center justify-between gap-4">
           {/* مؤشرات تمتلئ مع الوقت، كالقصص */}
-          <div className="flex flex-1 gap-1.5" role="tablist" aria-label="الإعلانات">
+          <div className="flex flex-1 gap-1.5" role="tablist" aria-label={t.nav.announcements}>
             {slides.map((_, i) => (
               <button
                 key={i}
                 type="button"
                 role="tab"
                 aria-selected={i === index}
-                aria-label={`الإعلان ${i + 1} من ${count}`}
+                aria-label={fill(t.announcements.slideOf, { i: i + 1, n: count })}
                 onClick={() => go(i)}
                 className="group relative h-6 flex-1 touch-manipulation sm:max-w-20"
               >
@@ -116,11 +119,11 @@ export function AnnouncementsCarousel({ children }: { children: React.ReactNode 
             ))}
           </div>
           <div className="flex shrink-0 gap-1">
-            <button type="button" aria-label="السابق" onClick={() => go(index - 1)} className="grid size-10 touch-manipulation place-items-center rounded-full border border-brand/15 text-ink/70 transition hover:bg-sand active:scale-95">
-              <ChevronRight className="size-5" />
+            <button type="button" aria-label={t.announcements.previous} onClick={() => go(index - 1)} className="grid size-10 touch-manipulation place-items-center rounded-full border border-brand/15 text-ink/70 transition hover:bg-sand active:scale-95">
+              <ChevronRight className="size-5 ltr:-scale-x-100" />
             </button>
-            <button type="button" aria-label="التالي" onClick={() => go(index + 1)} className="grid size-10 touch-manipulation place-items-center rounded-full border border-brand/15 text-ink/70 transition hover:bg-sand active:scale-95">
-              <ChevronLeft className="size-5" />
+            <button type="button" aria-label={t.announcements.next} onClick={() => go(index + 1)} className="grid size-10 touch-manipulation place-items-center rounded-full border border-brand/15 text-ink/70 transition hover:bg-sand active:scale-95">
+              <ChevronLeft className="size-5 ltr:-scale-x-100" />
             </button>
           </div>
         </div>

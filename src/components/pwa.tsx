@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Download, PlusSquare, Share, X } from "lucide-react";
 import { Mark } from "./brand";
+import { useI18n } from "@/i18n/provider";
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -76,8 +77,9 @@ export function RegisterSW() {
 
 /** خطوات التثبيت على آيفون (Safari لا يوفّر زر تثبيت مباشر) */
 export function IosSteps({ tone = "light" }: { tone?: "light" | "dark" }) {
-  const muted = tone === "dark" ? "text-paper/70" : "text-ink/65";
-  const chip = tone === "dark" ? "bg-paper/10 text-paper" : "bg-sand text-brand";
+  const { t } = useI18n();
+  const muted = tone === "dark" ? "text-cream/70" : "text-ink/65";
+  const chip = tone === "dark" ? "bg-cream/10 text-cream" : "bg-sand text-brand";
   return (
     <ol className={`space-y-2.5 text-sm ${muted}`}>
       <li className="flex items-center gap-2.5">
@@ -85,7 +87,7 @@ export function IosSteps({ tone = "light" }: { tone?: "light" | "dark" }) {
           <Share className="size-4" />
         </span>
         <span>
-          اضغط زر <b className={tone === "dark" ? "text-paper" : "text-ink"}>المشاركة</b> أسفل Safari
+          {t.install.iosShare1} <b className={tone === "dark" ? "text-cream" : "text-ink"}>{t.install.iosShare2}</b> {t.install.iosShare3}
         </span>
       </li>
       <li className="flex items-center gap-2.5">
@@ -93,7 +95,7 @@ export function IosSteps({ tone = "light" }: { tone?: "light" | "dark" }) {
           <PlusSquare className="size-4" />
         </span>
         <span>
-          اختر <b className={tone === "dark" ? "text-paper" : "text-ink"}>«إضافة إلى الشاشة الرئيسية»</b>
+          {t.install.iosAdd1} <b className={tone === "dark" ? "text-cream" : "text-ink"}>{t.install.iosAdd2}</b>
         </span>
       </li>
     </ol>
@@ -101,25 +103,77 @@ export function IosSteps({ tone = "light" }: { tone?: "light" | "dark" }) {
 }
 
 /** زر «تثبيت التطبيق»: يظهر فقط حين يكون التثبيت ممكنًا */
-export function InstallButton({ className = "" }: { className?: string }) {
+export function InstallButton({
+  className = "",
+  label,
+  placement = "top",
+}: {
+  className?: string;
+  label?: React.ReactNode;
+  /** اتجاه نافذة خطوات آيفون: فوق الزر (الفوتر) أو تحته (الرأس) */
+  placement?: "top" | "bottom";
+}) {
   const app = useInstall();
+  const { t } = useI18n();
   const [hint, setHint] = useState(false);
   if (!app.available) return null;
 
   return (
     <span className="relative inline-flex">
-      <button type="button" onClick={() => (app.canPrompt ? app.prompt() : setHint((v) => !v))} className={className}>
-        <Download className="size-4" /> تثبيت التطبيق
+      <button type="button" onClick={() => (app.canPrompt ? app.prompt() : setHint((v) => !v))} className={className} aria-label={t.header.installApp}>
+        <Download className="size-4" /> {label ?? t.header.installApp}
       </button>
       {hint && (
-        <span role="dialog" className="absolute bottom-full start-0 z-50 mb-2 w-72 rounded-2xl bg-paper p-4 text-start shadow-xl ring-1 ring-brand/10">
-          <button type="button" aria-label="إغلاق" onClick={() => setHint(false)} className="absolute end-2 top-2 text-ink/40">
+        <span
+          role="dialog"
+          className={`absolute z-50 w-72 rounded-2xl bg-paper p-4 text-start shadow-xl ring-1 ring-brand/10 ${placement === "top" ? "start-0 bottom-full mb-2" : "end-0 top-full mt-2"}`}
+        >
+          <button type="button" aria-label={t.install.close} onClick={() => setHint(false)} className="absolute end-2 top-2 text-ink/40">
             <X className="size-4" />
           </button>
           <IosSteps />
         </span>
       )}
     </span>
+  );
+}
+
+/**
+ * بطاقة «حمّل التطبيق» الواضحة (في الفوتر): تظهر فقط إن كان التثبيت ممكنًا،
+ * وتعرض خطوات آيفون في مكانها.
+ */
+export function InstallCard({ className = "" }: { className?: string }) {
+  const app = useInstall();
+  const { t } = useI18n();
+  const [steps, setSteps] = useState(false);
+  if (!app.available) return null;
+
+  return (
+    <div className={`relative overflow-hidden rounded-3xl bg-paper/[0.06] p-4 ring-1 ring-gold/25 ${className}`}>
+      <span aria-hidden className="pointer-events-none absolute -top-10 -left-10 size-32 rounded-full bg-gold/20 blur-2xl" />
+      <div className="relative flex items-center gap-3.5">
+        <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-cream shadow-[0_8px_24px_-10px_rgb(239_186_62/0.6)]">
+          <Mark className="h-9 w-auto" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-display font-bold text-white">{t.install.cardTitle}</p>
+          <p className="mt-0.5 text-xs leading-5 text-white/75">{t.install.cardBody}</p>
+        </div>
+      </div>
+      {steps ? (
+        <div className="relative mt-4 rounded-2xl bg-cream/5 p-3 ring-1 ring-cream/10">
+          <IosSteps tone="dark" />
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => (app.canPrompt ? app.prompt() : setSteps(true))}
+          className="relative mt-4 flex w-full touch-manipulation items-center justify-center gap-2 rounded-full bg-gold py-3 font-display font-bold text-night transition hover:bg-gold-soft active:scale-[0.98]"
+        >
+          <Download className="size-5" /> {app.canPrompt ? t.header.installApp : t.install.how}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -132,6 +186,7 @@ const DISMISS_DAYS = 5;
  */
 export function InstallBanner({ aboveNav = false }: { aboveNav?: boolean }) {
   const app = useInstall();
+  const { t } = useI18n();
   const [show, setShow] = useState(false);
   const [steps, setSteps] = useState(false);
 
@@ -151,23 +206,23 @@ export function InstallBanner({ aboveNav = false }: { aboveNav?: boolean }) {
   };
 
   return (
-    <div className={`fixed inset-x-3 z-50 ${aboveNav ? "bottom-[calc(5.25rem+env(safe-area-inset-bottom))]" : "bottom-[calc(0.75rem+env(safe-area-inset-bottom))]"} mx-auto max-w-md animate-rise md:hidden`} role="dialog" aria-label="تثبيت التطبيق">
-      <div className="grain relative overflow-hidden rounded-[1.75rem] bg-ink p-4 text-paper shadow-[0_24px_60px_-20px_rgb(30_14_6/0.8)]">
-        <button type="button" onClick={close} aria-label="لاحقًا" className="absolute end-3 top-3 grid size-8 place-items-center rounded-full text-paper/50 hover:bg-paper/10">
+    <div className={`fixed inset-x-3 z-50 ${aboveNav ? "bottom-[calc(5.25rem+env(safe-area-inset-bottom))]" : "bottom-[calc(0.75rem+env(safe-area-inset-bottom))]"} mx-auto max-w-md animate-rise md:hidden`} role="dialog" aria-label={t.install.dialog}>
+      <div className="grain relative overflow-hidden rounded-[1.75rem] bg-night p-4 text-cream shadow-[0_24px_60px_-20px_rgb(30_14_6/0.8)]">
+        <button type="button" onClick={close} aria-label={t.install.later} className="absolute end-3 top-3 grid size-8 place-items-center rounded-full text-cream/50 hover:bg-cream/10">
           <X className="size-4" />
         </button>
         <div className="flex items-center gap-3 pe-8">
-          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-paper">
+          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-cream">
             <Mark className="h-9 w-auto" />
           </span>
           <div>
-            <p className="font-display font-bold">ثبّت تطبيق نادي عكاظ</p>
-            <p className="mt-0.5 text-xs leading-5 text-paper/65">تصلك إشعارات قبول انتسابك والإعلانات، وتفتحه بلمسة.</p>
+            <p className="font-display font-bold">{t.install.bannerTitle}</p>
+            <p className="mt-0.5 text-xs leading-5 text-cream/65">{t.install.bannerBody}</p>
           </div>
         </div>
 
         {steps ? (
-          <div className="mt-4 rounded-2xl bg-paper/5 p-3 ring-1 ring-paper/10">
+          <div className="mt-4 rounded-2xl bg-cream/5 p-3 ring-1 ring-cream/10">
             <IosSteps tone="dark" />
           </div>
         ) : (
@@ -178,9 +233,9 @@ export function InstallBanner({ aboveNav = false }: { aboveNav?: boolean }) {
                 if (await app.prompt()) setShow(false);
               } else setSteps(true);
             }}
-            className="mt-4 flex w-full touch-manipulation items-center justify-center gap-2 rounded-full bg-gold py-3 font-display font-bold text-ink transition active:scale-[0.98]"
+            className="mt-4 flex w-full touch-manipulation items-center justify-center gap-2 rounded-full bg-gold py-3 font-display font-bold text-night transition active:scale-[0.98]"
           >
-            <Download className="size-5" /> {app.canPrompt ? "تثبيت الآن" : "كيف أثبّته؟"}
+            <Download className="size-5" /> {app.canPrompt ? t.install.installNow : t.install.how}
           </button>
         )}
       </div>

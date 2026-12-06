@@ -30,7 +30,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   images: { formats: ["image/avif", "image/webp"] },
   // لقطة شاشة التحويل تُصغَّر في الهاتف، لكن نترك هامشًا لما لم يُصغَّر
-  experimental: { serverActions: { bodySizeLimit: "4mb" } },
+  experimental: { serverActions: { bodySizeLimit: "4mb" }, globalNotFound: true },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

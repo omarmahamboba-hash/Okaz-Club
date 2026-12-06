@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { Bell, BellOff, BellRing, Check, Download, Loader2 } from "lucide-react";
 import { IosSteps, useInstall } from "./pwa";
-import { subscribeMember } from "@/app/(site)/join/actions";
+import { subscribeMember } from "@/app/[lang]/(site)/join/actions";
+import { useI18n } from "@/i18n/provider";
 import { subscribeAdmin } from "@/app/admin/actions";
 
 type Audience = "admin" | { id: string; token: string };
@@ -30,6 +31,7 @@ const save = (audience: Audience, sub: PushSubscription) =>
  */
 export function PushSetup({ audience, compact = false }: { audience: Audience; compact?: boolean }) {
   const app = useInstall();
+  const { t } = useI18n();
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,7 +66,7 @@ export function PushSetup({ audience, compact = false }: { audience: Audience; c
       if (!r.ok) throw new Error("save");
       setState("on");
     } catch {
-      setError("تعذّر تفعيل الإشعارات. حاول مجددًا.");
+      setError(t.push.failed);
     } finally {
       setBusy(false);
     }
@@ -74,12 +76,12 @@ export function PushSetup({ audience, compact = false }: { audience: Audience; c
   if (state === "on")
     return compact ? null : (
       <p className="flex items-center gap-2 rounded-2xl bg-[#1f8f4e]/8 px-4 py-3 text-sm font-semibold text-[#1f8f4e]">
-        <Check className="size-4" strokeWidth={3} /> الإشعارات مفعّلة على هذا الجهاز
+        <Check className="size-4" strokeWidth={3} /> {t.push.on}
       </p>
     );
 
   const forAdmin = audience === "admin";
-  const why = forAdmin ? "ليصلك إشعار فور رفع أي منتسب لإثبات الدفع." : "ليصلك إشعار فور قبول دفعك، فتعرف متى تستلم بطاقتك.";
+  const why = forAdmin ? t.push.whyAdmin : t.push.whyMember;
 
   return (
     <div className="rounded-3xl border border-gold/40 bg-gold-soft/25 p-4 sm:p-5">
@@ -88,7 +90,7 @@ export function PushSetup({ audience, compact = false }: { audience: Audience; c
           {state === "denied" ? <BellOff className="size-5" /> : <BellRing className="size-5" />}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-display font-bold text-ink">{state === "needs-install" ? "ثبّت التطبيق لتصلك الإشعارات" : "فعّل الإشعارات"}</p>
+          <p className="font-display font-bold text-ink">{state === "needs-install" ? t.push.needsInstall : t.push.enableTitle}</p>
           <p className="mt-0.5 text-sm leading-6 text-ink/60">{why}</p>
         </div>
       </div>
@@ -98,31 +100,31 @@ export function PushSetup({ audience, compact = false }: { audience: Audience; c
           type="button"
           onClick={enable}
           disabled={busy}
-          className="mt-4 flex w-full touch-manipulation items-center justify-center gap-2 rounded-full bg-brand py-3 font-bold text-paper transition hover:bg-brand-deep active:scale-[0.98] disabled:opacity-60"
+          className="mt-4 flex w-full touch-manipulation items-center justify-center gap-2 rounded-full bg-brand py-3 font-bold text-cream transition hover:bg-brand-deep active:scale-[0.98] disabled:opacity-60"
         >
           {busy ? <Loader2 className="size-5 animate-spin" /> : <Bell className="size-5" />}
-          تفعيل الإشعارات
+          {t.push.enable}
         </button>
       )}
 
       {state === "needs-install" && (
         <div className="mt-4 space-y-3">
           {app.canPrompt ? (
-            <button type="button" onClick={() => app.prompt()} className="flex w-full items-center justify-center gap-2 rounded-full bg-brand py-3 font-bold text-paper active:scale-[0.98]">
-              <Download className="size-5" /> تثبيت التطبيق
+            <button type="button" onClick={() => app.prompt()} className="flex w-full items-center justify-center gap-2 rounded-full bg-brand py-3 font-bold text-cream active:scale-[0.98]">
+              <Download className="size-5" /> {t.push.install}
             </button>
           ) : (
             <div className="rounded-2xl bg-paper p-3">
               <IosSteps />
             </div>
           )}
-          <p className="text-xs text-ink/50">ثم افتح «نادي عكاظ» من الشاشة الرئيسية وفعّل الإشعارات من نفس هذه الصفحة.</p>
+          <p className="text-xs text-ink/50">{t.push.afterInstall}</p>
         </div>
       )}
 
       {state === "denied" && (
         <p className="mt-3 rounded-2xl bg-paper p-3 text-xs leading-6 text-ink/65">
-          الإشعارات محظورة لهذا الموقع. افتح إعدادات المتصفح ← إعدادات الموقع ← الإشعارات، واسمح لنادي عكاظ، ثم أعد فتح الصفحة.
+          {t.push.denied}
         </p>
       )}
       {error && <p className="mt-2 text-xs text-sienna">{error}</p>}

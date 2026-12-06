@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* الوضع الليلي: يُفعَّل بإضافة .dark إلى <html> (حسب اختيار الزائر أو إعداد هاتفه) */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
  * هوية نادي عكاظ الثقافي — ألوان مستخرجة بالقياس من الشعار الرسمي (انظر BRAND.md)
  */
@@ -24,6 +27,10 @@
   --color-gold: #efba3e; /* الريشة الذهبية */
   --color-gold-soft: #f7dc94;
   --color-sky: #c9e0ee; /* سماء الصحراء */
+
+  /* ألوان ثابتة لا تنقلب في الوضع الليلي */
+  --color-cream: #fbfaf8; /* نص فاتح فوق البني والداكن */
+  --color-night: #1e0e06; /* الأسطح الداكنة: الفوتر والبطاقات الليلية */
 
   --font-display: var(--font-cairo), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-cairo), ui-sans-serif, system-ui, sans-serif;
@@ -52,6 +59,26 @@
   }
 }
 
+/*
+ * ليل الصحراء: نفس الهوية بدرجات داكنة دافئة.
+ * الأسطح تصير داكنة، والنص فاتحًا، والبنّي أفتح قليلًا ليبقى مقروءًا.
+ */
+html.dark {
+  color-scheme: dark;
+  --color-paper: #16100c;
+  --color-parchment: #1f1711;
+  --color-sand: #2e2219;
+  --color-folio: #3a2c20;
+  --color-vellum: #8a705b;
+  --color-ink: #f1e7da;
+  --color-umber: #d8c3a8;
+  --color-brand: #b8591c;
+  --color-brand-deep: #9a4714;
+  --color-sienna: #dc7a50;
+  --color-ochre: #d39a4a;
+  --color-clay: #d87a43;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -63,7 +90,7 @@
   }
   ::selection {
     background: var(--color-gold);
-    color: var(--color-ink);
+    color: var(--color-night);
   }
   :focus-visible {
     outline: 2px solid var(--color-clay);
@@ -110,6 +137,19 @@
     0 24px 60px -36px rgb(71 35 25 / 0.45);
 }
 
+/* في الليل: زجاج داكن، وقلم تحديد ذهبي أخف */
+.dark .glass {
+  background: linear-gradient(145deg, rgb(46 34 25 / 0.72), rgb(30 22 16 / 0.5));
+  border-color: rgb(247 220 148 / 0.12);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 24px 60px -36px rgb(0 0 0 / 0.8);
+}
+.dark .highlight {
+  color: var(--color-gold-soft);
+  background-image: linear-gradient(transparent, transparent), linear-gradient(90deg, color-mix(in oklab, var(--color-gold) 28%, transparent), color-mix(in oklab, var(--color-gold) 18%, transparent));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .highlight {
     animation: none;
@@ -148,4 +188,377 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ======================================================================
+ * لمسات حيّة — كلها على خصائص يرسمها المعالج الرسومي (transform/opacity/clip-path)
+ * فلا تُثقل الهاتف، وتتوقف تمامًا لمن يفضّل تقليل الحركة.
+ * ====================================================================== */
+
+/* ---------- ١. البطاقة الحيّة ---------- */
+.living-card__tilt {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+/* لمعة ذهبية تتبع ميلان البطاقة */
+.living-card__glare {
+  background: radial-gradient(circle at var(--px, 50%) var(--py, 30%), rgb(255 236 186 / 0.38), rgb(239 186 62 / 0.1) 32%, transparent 60%);
+  mix-blend-mode: soft-light;
+}
+/* بريق يعبر البطاقة من اليمين إلى اليسار كل بضع ثوانٍ */
+.living-card__sweep {
+  overflow: hidden;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -15% auto -15% 0;
+    width: 42%;
+    background: linear-gradient(100deg, transparent 20%, rgb(247 220 148 / 0.28) 42%, rgb(255 250 235 / 0.7) 50%, rgb(247 220 148 / 0.28) 58%, transparent 80%);
+    transform: translateX(260%) skewX(-14deg);
+    animation: card-sweep 7s cubic-bezier(0.45, 0.05, 0.35, 1) 0.8s infinite;
+  }
+}
+@keyframes card-sweep {
+  0% {
+    transform: translateX(260%) skewX(-14deg);
+  }
+  22%,
+  100% {
+    transform: translateX(-140%) skewX(-14deg);
+  }
+}
+/* الانقلاب عند تأكيد العضوية */
+.animate-card-flip {
+  animation: card-flip 1.35s cubic-bezier(0.65, 0, 0.35, 1) 0.3s both;
+}
+@keyframes card-flip {
+  0% {
+    transform: rotateY(0) scale(1);
+  }
+  50% {
+    transform: rotateY(180deg) scale(0.92);
+  }
+  100% {
+    transform: rotateY(360deg) scale(1);
+  }
+}
+/* الختم: يهبط بقوة ثم يستقر */
+.animate-stamp {
+  animation: stamp-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25) 1.55s both;
+}
+@keyframes stamp-in {
+  0% {
+    opacity: 0;
+    scale: 2.4;
+  }
+  60% {
+    opacity: 0.9;
+    scale: 0.94;
+  }
+  100% {
+    opacity: 0.9;
+    scale: 1;
+  }
+}
+
+/* ---------- ٢. الكثبان المتحرّكة ---------- */
+.dune-layer {
+  will-change: transform;
+  animation: dune-drift var(--dune-d, 22s) ease-in-out var(--dune-delay, 0s) infinite alternate;
+}
+@keyframes dune-drift {
+  from {
+    transform: translateX(-2.5%) scaleY(0.96);
+  }
+  to {
+    transform: translateX(2.5%) scaleY(1.06);
+  }
+}
+/* عمق عند التمرير: الكثبان تتأخر عن المحتوى */
+@supports (animation-timeline: scroll()) {
+  .dune-parallax {
+    animation: dune-parallax linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 100vh;
+  }
+}
+@keyframes dune-parallax {
+  to {
+    transform: translateY(24%);
+  }
+}
+
+/* ---------- ٣. عدّاد المنتسبين ---------- */
+@property --count {
+  syntax: "<integer>";
+  initial-value: 0;
+  inherits: false;
+}
+.count-up {
+  --count: var(--to);
+  counter-reset: count var(--count);
+  animation: count-up 1.9s cubic-bezier(0.16, 1, 0.3, 1) 0.6s both;
+  &::after {
+    content: counter(count);
+  }
+}
+@keyframes count-up {
+  from {
+    --count: 0;
+  }
+  to {
+    --count: var(--to);
+  }
+}
+
+/* ---------- ٤. الافتتاحية: اسم النادي يُكتب بالريشة ---------- */
+.okaz-intro {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 40%, var(--color-paper), var(--color-parchment) 70%);
+  cursor: pointer;
+  &.is-on {
+    display: grid;
+    animation: intro-out 0.6s var(--ease-out-soft) 2.35s forwards;
+  }
+  &.is-out {
+    animation: intro-out 0.3s ease forwards;
+  }
+}
+@keyframes intro-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(1.03);
+  }
+}
+.okaz-intro__mark {
+  animation: intro-fade 0.7s var(--ease-out-soft) both;
+}
+.okaz-intro__word {
+  position: relative;
+  white-space: nowrap;
+}
+.okaz-intro__outline,
+.okaz-intro__ink {
+  clip-path: inset(-30% -4% -40% 104%);
+  animation: intro-write 1.35s cubic-bezier(0.5, 0.05, 0.4, 1) 0.3s forwards;
+}
+.okaz-intro__outline {
+  display: block;
+  color: transparent;
+  -webkit-text-stroke: 1.2px rgb(30 14 6 / 0.55);
+}
+.dark .okaz-intro__outline {
+  -webkit-text-stroke-color: rgb(241 231 218 / 0.5);
+}
+.okaz-intro__ink {
+  position: absolute;
+  inset: 0;
+  color: var(--color-ink);
+  animation-delay: 0.6s;
+}
+@keyframes intro-write {
+  to {
+    clip-path: inset(-30% -4% -40% -4%);
+  }
+}
+/* الريشة تتقدّم مع طرف الكتابة */
+.okaz-intro__track {
+  position: absolute;
+  inset: 0;
+  animation: intro-pen 1.35s cubic-bezier(0.5, 0.05, 0.4, 1) 0.3s both;
+}
+@keyframes intro-pen {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+.okaz-intro__pen {
+  position: absolute;
+  bottom: 34%;
+  left: calc(100% - 0.14em);
+  width: 1.25em;
+  transform-origin: 8% 92%;
+  animation:
+    intro-scribble 0.16s ease-in-out infinite alternate,
+    intro-pen-away 0.45s ease-in 1.6s forwards;
+}
+@keyframes intro-scribble {
+  from {
+    rotate: -8deg;
+    translate: 0 -0.04em;
+  }
+  to {
+    rotate: 4deg;
+    translate: 0 0.05em;
+  }
+}
+@keyframes intro-pen-away {
+  to {
+    opacity: 0;
+    transform: translate(-0.4em, -0.7em) rotate(-25deg);
+  }
+}
+.okaz-intro__flourish path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: intro-draw 0.75s cubic-bezier(0.5, 0, 0.3, 1) 1.35s forwards;
+}
+@keyframes intro-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.okaz-intro__motto {
+  animation: intro-fade 0.6s var(--ease-out-soft) 1.55s both;
+}
+.okaz-intro__skip {
+  animation: intro-fade 0.6s ease 0.9s both;
+}
+@keyframes intro-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .living-card__tilt,
+  .dune-layer,
+  .dune-parallax,
+  .living-card__sweep::before {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+/* ---------- ٥. زر «انتسب إلى النادي»: زجاج بنّي، هالة ذهبية تتنفّس، وبريق يعبره ---------- */
+.cta-legend {
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 55%),
+    linear-gradient(135deg, #a24a12 0%, var(--color-brand) 48%, var(--color-brand-deep) 100%);
+  border: 1px solid rgb(247 220 148 / 0.35);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 0 -3px 8px rgb(30 14 6 / 0.25),
+    0 18px 38px -16px rgb(136 58 9 / 0.85);
+  transition:
+    transform 0.35s var(--ease-out-soft),
+    box-shadow 0.35s var(--ease-out-soft);
+  /* الهالة: طبقة ضبابية ثابتة، تتحرك شفافيتها وحجمها فقط */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(closest-side, rgb(239 186 62 / 0.55), rgb(239 186 62 / 0));
+    filter: blur(10px);
+    animation: cta-breathe 3.4s ease-in-out infinite;
+  }
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      inset 0 -3px 8px rgb(30 14 6 / 0.25),
+      0 24px 44px -16px rgb(136 58 9 / 0.95);
+  }
+  &:active {
+    transform: scale(0.97);
+  }
+}
+.cta-legend__shine {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -20% auto -20% 0;
+    width: 38%;
+    background: linear-gradient(100deg, transparent, rgb(255 236 186 / 0.55) 50%, transparent);
+    transform: translateX(300%) skewX(-18deg);
+    animation: cta-shine 4.8s cubic-bezier(0.45, 0.05, 0.35, 1) 1.2s infinite;
+  }
+}
+.cta-legend:hover .cta-legend__shine::after {
+  animation-duration: 1.4s;
+  animation-delay: 0s;
+}
+.cta-legend__arrow {
+  animation: cta-nudge 4.8s var(--ease-out-soft) 1.2s infinite;
+}
+@keyframes cta-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.04);
+  }
+}
+@keyframes cta-shine {
+  0% {
+    transform: translateX(300%) skewX(-18deg);
+  }
+  28%,
+  100% {
+    transform: translateX(-160%) skewX(-18deg);
+  }
+}
+@keyframes cta-nudge {
+  0%,
+  22%,
+  100% {
+    transform: none;
+  }
+  10% {
+    transform: translateX(-5px);
+  }
+  16% {
+    transform: translateX(1px);
+  }
+}
+
+/* زر «التطبيق» في الرأس: زجاج ذهبي بنقطة تنبض */
+.install-pill {
+  background: linear-gradient(180deg, rgb(247 220 148 / 0.75), rgb(239 186 62 / 0.55));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    0 0 0 1px rgb(159 94 17 / 0.25),
+    0 6px 16px -8px rgb(159 94 17 / 0.6);
+  backdrop-filter: blur(6px);
+  &:hover {
+    background: linear-gradient(180deg, rgb(247 220 148 / 0.95), rgb(239 186 62 / 0.75));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta-legend::before,
+  .cta-legend__shine::after,
+  .cta-legend__arrow {
+    animation: none !important;
+  }
+}
+
+/* تبديل الوضع الليلي: تتلاشى الألوان بدل أن تقفز (لحظة التبديل فقط) */
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, fill 0.3s ease, stroke 0.3s ease !important;
 }

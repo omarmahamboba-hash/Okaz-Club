@@ -22,7 +22,15 @@ export function formatJoinDate(iso: string) {
  * بطاقة الانتساب — نسخة مطابقة للتصميم الرسمي للنادي.
  * تُرسم بنسبة ثابتة وتتكيّف مع أي عرض، وتُصدَّر صورةً بدقة 1080×1500.
  */
-export const MemberCard = forwardRef<HTMLDivElement, { member: Member }>(function MemberCard({ member }, ref) {
+type CardProps = {
+  member: Member;
+  /** ختم «عضو مؤكَّد» بعد قبول الدفع، ويظهر في الصورة المحفوظة أيضًا */
+  verified?: boolean;
+  /** تشغيل حركة الختم (أول مرة فقط) */
+  stampMotion?: boolean;
+};
+
+export const MemberCard = forwardRef<HTMLDivElement, CardProps>(function MemberCard({ member, verified = false, stampMotion = false }, ref) {
   const rows: [string, string, boolean?][] = [
     ["الاســـــم", member.fullName],
     ["التخـــصص", member.department],
@@ -34,7 +42,7 @@ export const MemberCard = forwardRef<HTMLDivElement, { member: Member }>(functio
     <div
       ref={ref}
       role="img"
-      aria-label={`بطاقة انتساب ${member.fullName}، الرقم التسلسلي ${member.id}`}
+      aria-label={`بطاقة انتساب ${member.fullName}، الرقم التسلسلي ${member.id}${verified ? "، عضو مؤكَّد" : ""}`}
       className="relative aspect-[1080/1500] w-full overflow-hidden text-[#111] select-none [container-type:inline-size]"
       style={{ background: PAPER, boxShadow: `inset ${u(3)} 0 0 ${BROWN}, inset ${u(-3)} 0 0 ${BROWN}` }}
     >
@@ -56,12 +64,11 @@ export const MemberCard = forwardRef<HTMLDivElement, { member: Member }>(functio
       </p>
 
       {/* الشعار */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand/okaz-logo-card.webp" alt="" className="absolute" style={{ top: u(338), left: u(426), width: u(200), height: u(259) }} />
 
       {/* الرقم التسلسلي */}
       <div className="absolute flex overflow-hidden" style={{ top: u(643), left: u(355), width: u(340), height: u(58), border: `${u(2)} solid #222`, borderRadius: u(24) }}>
-        <span className="flex items-center justify-center font-serif font-bold" style={{ width: u(172), fontSize: u(30) }}>
+        <span className="flex items-center justify-center font-serif font-bold whitespace-nowrap" style={{ width: u(172), fontSize: u(25) }}>
           الرقم التسلسلي
         </span>
         <span
@@ -117,6 +124,8 @@ export const MemberCard = forwardRef<HTMLDivElement, { member: Member }>(functio
         </p>
       </div>
 
+      {verified && <VerifiedStamp animate={stampMotion} />}
+
       <div className="absolute text-center font-display font-bold text-white" style={{ top: u(1392), left: u(52), width: u(190), fontSize: u(31) }}>
         <p style={{ lineHeight: u(48) }}>نادي عكاظ</p>
         <div className="flex justify-between" style={{ marginTop: u(8), paddingInline: u(4) }} dir="ltr">
@@ -134,6 +143,45 @@ export const MemberCard = forwardRef<HTMLDivElement, { member: Member }>(functio
     </div>
   );
 });
+
+const STAMP = "#1d6b3f";
+
+/** ختم دائري بالحبر الأخضر، مائل قليلًا كأنه خُتم باليد */
+function VerifiedStamp({ animate }: { animate: boolean }) {
+  return (
+    <div
+      aria-hidden
+      className={`absolute grid place-items-center rounded-full text-center ${animate ? "animate-stamp" : ""}`}
+      style={{
+        top: u(372),
+        left: u(96),
+        width: u(280),
+        height: u(280),
+        color: STAMP,
+        rotate: "-14deg",
+        border: `${u(7)} solid ${STAMP}`,
+        boxShadow: `inset 0 0 0 ${u(7)} ${PAPER}, inset 0 0 0 ${u(10)} ${STAMP}`,
+        mixBlendMode: "multiply",
+        opacity: 0.9,
+      }}
+    >
+      <div className="flex flex-col items-center whitespace-nowrap">
+        <span className="font-display font-bold" style={{ fontSize: u(24), lineHeight: u(34) }}>
+          نادي عكاظ
+        </span>
+        <span className="font-display font-black" style={{ fontSize: u(46), lineHeight: u(62), paddingInline: u(10), borderBlock: `${u(3)} solid ${STAMP}` }}>
+          عضو مؤكَّد
+        </span>
+        <span dir="ltr" className="flex items-center font-display font-bold tabular-nums" style={{ fontSize: u(23), lineHeight: u(36), gap: u(6) }}>
+          <svg viewBox="0 0 24 24" style={{ width: u(24), height: u(24) }} fill="none" stroke="currentColor" strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4.5 12.5l5 5 10-11" />
+          </svg>
+          {club.season.replace(" – ", "-")}
+        </span>
+      </div>
+    </div>
+  );
+}
 
 function Circle({ size, color = "#1f9d55", children }: { size: number; color?: string; children: React.ReactNode }) {
   return (

@@ -30,7 +30,7 @@ export function TeamManager({ admins, me }: { admins: Admin[]; me: string }) {
           <input name="email" type="email" required dir="ltr" placeholder="البريد الإلكتروني" className={`${inputCls} text-left placeholder:text-right`} aria-label="البريد الإلكتروني" />
           <button
             disabled={pending}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-brand px-5 py-3 font-semibold text-paper transition hover:bg-brand-deep active:scale-[0.98] disabled:opacity-60"
+            className="flex items-center justify-center gap-2 rounded-2xl bg-brand px-5 py-3 font-semibold text-cream transition hover:bg-brand-deep active:scale-[0.98] disabled:opacity-60"
           >
             {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
             إنشاء
@@ -87,7 +87,7 @@ function Credentials({ c, onClose }: { c: Created; onClose: () => void }) {
             setTimeout(() => setCopied(false), 2000);
           } catch {}
         }}
-        className="mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-brand py-3 text-sm font-semibold text-paper transition hover:bg-brand-deep active:scale-[0.98]"
+        className="mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-brand py-3 text-sm font-semibold text-cream transition hover:bg-brand-deep active:scale-[0.98]"
       >
         {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
         {copied ? "نُسخت" : "نسخ الرسالة كاملة"}
@@ -102,7 +102,7 @@ function Row({ admin, me, onReset }: { admin: Admin; me: boolean; onReset: (c: C
 
   return (
     <li className={`flex items-center gap-3 px-5 py-4 ${pending ? "opacity-50" : ""}`}>
-      <span className={`grid size-10 shrink-0 place-items-center rounded-full font-display font-bold ${president ? "bg-gold text-ink" : "bg-sand text-brand"}`}>
+      <span className={`grid size-10 shrink-0 place-items-center rounded-full font-display font-bold ${president ? "bg-gold text-night" : "bg-sand text-brand"}`}>
         {president ? <Crown className="size-4" /> : (admin.name ?? admin.email).trim().charAt(0).toUpperCase()}
       </span>
       <div className="min-w-0 flex-1">

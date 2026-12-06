@@ -4,7 +4,7 @@ import { randomInt } from "node:crypto";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { supabase } from "./db";
-import { authClient, authConfigured } from "./supabase-auth";
+import { authClient, authConfigured, missingAuthVars } from "./supabase-auth";
 
 /**
  * حسابات القادة خاصة بالنادي: الرئيس ينشئ لكل قائد حسابًا (بريد + كلمة مرور يولّدها النظام).
@@ -15,7 +15,7 @@ import { authClient, authConfigured } from "./supabase-auth";
 export type AdminRole = "president" | "leader";
 export type Admin = { email: string; name: string | null; role: AdminRole; userId: string | null; createdAt?: string };
 
-export { authConfigured };
+export { authConfigured, missingAuthVars };
 
 export const emailSchema = z
   .string()

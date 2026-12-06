@@ -29,7 +29,7 @@ export function PasswordForm() {
       )}
       <button
         disabled={pending}
-        className="flex w-full items-center justify-center rounded-full bg-brand py-3 font-semibold text-paper transition hover:bg-brand-deep active:scale-[0.99] disabled:opacity-60"
+        className="flex w-full items-center justify-center rounded-full bg-brand py-3 font-semibold text-cream transition hover:bg-brand-deep active:scale-[0.99] disabled:opacity-60"
       >
         {pending ? <Loader2 className="size-5 animate-spin" /> : "حفظ"}
       </button>
