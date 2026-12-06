@@ -25,8 +25,8 @@
   --color-gold-soft: #f7dc94;
   --color-sky: #c9e0ee; /* سماء الصحراء */
 
-  --font-display: var(--font-kufi), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-cairo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-cairo), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-amiri), ui-serif, Georgia, serif;
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -58,7 +58,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply bg-paper font-sans text-ink antialiased;
+    @apply bg-paper font-sans font-medium text-ink antialiased;
     font-feature-settings: "kern", "liga";
   }
   ::selection {

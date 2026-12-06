@@ -1,12 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Amiri, IBM_Plex_Sans_Arabic, Noto_Kufi_Arabic } from "next/font/google";
+import { Amiri, Cairo } from "next/font/google";
 import { club } from "@/content/site";
 import { RegisterSW } from "@/components/pwa";
 import "./globals.css";
 
-// Noto Kufi Arabic هو خط اسم النادي في الشعار نفسه (الوزن 900)
-const kufi = Noto_Kufi_Arabic({ subsets: ["arabic"], weight: ["500", "700", "900"], variable: "--font-kufi", display: "swap" });
-const plex = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "500", "600"], variable: "--font-plex", display: "swap" });
+// Cairo: خط مستدير واضح حتى في الأحجام الصغيرة، للنصوص والعناوين معًا
+const cairo = Cairo({ subsets: ["arabic", "latin"], weight: ["400", "500", "600", "700", "800", "900"], variable: "--font-cairo", display: "swap" });
 const amiri = Amiri({ subsets: ["arabic"], weight: ["400", "700"], variable: "--font-amiri", display: "swap" });
 
 /** العنوان الكامل للموقع: ضروري لظهور الصورة عند مشاركة الروابط */
@@ -33,11 +32,12 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: club.name, description: club.description },
 };
 
-export const viewport: Viewport = { themeColor: "#883a09" };
+// viewportFit=cover: نتولّى نحن مسافة شريط الحالة (safe-area) فلا يُقص الرأس في التطبيق المثبّت
+export const viewport: Viewport = { themeColor: "#883a09", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl" data-scroll-behavior="smooth" className={`${kufi.variable} ${plex.variable} ${amiri.variable}`}>
+    <html lang="ar" dir="rtl" data-scroll-behavior="smooth" className={`${cairo.variable} ${amiri.variable}`}>
       <body className="flex min-h-dvh flex-col">
         {children}
         <RegisterSW />

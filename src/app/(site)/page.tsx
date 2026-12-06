@@ -19,7 +19,7 @@ export default async function HomePage() {
   return (
     <>
       {/* ============ البطل ============ */}
-      <section className="relative -mt-[4.5rem] overflow-hidden bg-parchment pt-[4.5rem]">
+      <section className="relative -mt-[calc(4.5rem+env(safe-area-inset-top))] overflow-hidden bg-parchment pt-[calc(4.5rem+env(safe-area-inset-top))]">
         <DuneLines className="pointer-events-none absolute inset-x-0 bottom-0 h-[60%] w-full text-clay/35" />
         <div className="pointer-events-none absolute top-[-15%] left-[-10%] size-[36rem] rounded-full bg-gold/20 blur-[120px]" />
 

@@ -1,5 +1,6 @@
 import { isAdmin } from "@/lib/auth";
 import { listMembers } from "@/lib/registrations";
+import { STATUS_LABEL } from "@/lib/member-status";
 
 export const dynamic = "force-dynamic";
 
@@ -10,9 +11,9 @@ export async function GET() {
   if (!(await isAdmin())) return new Response("Unauthorized", { status: 401 });
 
   const members = await listMembers();
-  const header = ["رقم الانتساب", "الاسم", "التخصص", "المستوى", "الهاتف", "اللجنة", "المهارات", "البطاقة", "تاريخ التسجيل"];
+  const header = ["رقم الانتساب", "الاسم", "التخصص", "المستوى", "الهاتف", "اللجنة", "المهارات", "الحالة", "تاريخ التسجيل", "راجعه"];
   const rows = members.map((m) =>
-    [m.id, m.fullName, m.department, m.level, m.phone, m.committee, m.skills ?? "", m.status === "card_delivered" ? "استلم" : "لم يستلم", m.createdAt.slice(0, 10)]
+    [m.id, m.fullName, m.department, m.level, m.phone, m.committee, m.skills ?? "", STATUS_LABEL[m.status], m.createdAt.slice(0, 10), m.reviewedBy ?? ""]
       .map(cell)
       .join(","),
   );

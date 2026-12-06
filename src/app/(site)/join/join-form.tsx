@@ -5,11 +5,11 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AlertCircle, ArrowLeft, Check, CheckCircle2, Download, Loader2, Share2, UserPlus } from "lucide-react";
 import { joinClub } from "./actions";
-import { club, committees, contacts, departmentGroups, feeText, levels, whatsappLink } from "@/content/site";
+import { club, committees, departmentGroups, levels } from "@/content/site";
 import { OTHER_DEPARTMENT, membershipFields, type FieldErrors, type JoinState, type Member } from "@/lib/membership";
 import { WhatsAppIcon } from "@/components/brand";
 import { MemberCard as MemberCardView } from "./member-card";
-import { FeeBox } from "./fee-box";
+import { MembershipProgress } from "./membership-progress";
 
 const STORAGE_KEY = "okaz:member";
 const initial: JoinState = { status: "idle" };
@@ -239,7 +239,7 @@ function Field({ label, name, optional, error, children }: { label: string; name
   );
 }
 
-function MemberResult({ member, onAnother }: { member: Member & { justJoined?: boolean }; onAnother: () => void }) {
+function MemberResult({ member, onAnother }: { member: Member & { justJoined?: boolean; token?: string }; onAnother: () => void }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState<"save" | "share" | null>(null);
   const [canShare, setCanShare] = useState(false);
@@ -250,15 +250,6 @@ function MemberResult({ member, onAnother }: { member: Member & { justJoined?: b
     } catch {}
   }, []);
 
-  const message = [
-    `السلام عليكم فريق ${club.name}`,
-    "أرغب في تأكيد انتسابي:",
-    `• الرقم التسلسلي: ${member.id}`,
-    `• الاسم: ${member.fullName}`,
-    `• التخصص: ${member.department} — ${member.level}`,
-    `• اللجنة: ${member.committee}`,
-    `وأرفقت إثبات دفع رسوم الانتساب (${feeText}).`,
-  ].join("\n");
   const firstName = member.fullName.trim().split(/\s+/)[0];
 
   async function render() {
@@ -309,11 +300,16 @@ function MemberResult({ member, onAnother }: { member: Member & { justJoined?: b
             <b dir="ltr" className="font-mono text-ink">
               {member.id}
             </b>
-            . هذه بطاقتك الرقمية، احفظها ثم أكمل الخطوتين أدناه لتستلم البطاقة الورقية.
+            . ادفع الرسوم وارفع إثبات الدفع أدناه ليؤكّد القادة انتسابك.
           </p>
         </div>
       </div>
 
+      <div className="mx-auto max-w-md">
+        <MembershipProgress member={member} />
+      </div>
+
+      <p className="mx-auto max-w-md pt-2 text-sm font-bold text-ink">بطاقتك الرقمية</p>
       <div className="mx-auto max-w-md overflow-hidden rounded-2xl shadow-[0_40px_80px_-40px_rgb(71_35_25/0.75)] ring-1 ring-brand/10">
         <MemberCardView ref={cardRef} member={member} />
       </div>
@@ -333,35 +329,13 @@ function MemberResult({ member, onAnother }: { member: Member & { justJoined?: b
             type="button"
             onClick={save}
             disabled={busy !== null}
-            className="flex items-center justify-center gap-2 rounded-full border border-brand/20 px-5 py-3.5 font-semibold text-ink transition hover:bg-parchment active:scale-[0.98] disabled:opacity-60"
+            className="flex items-center justify-center gap-2 rounded-full border border-brand/20 px-5 py-3.5 font-semibold text-ink transition hover:bg-parchment active:scale-[0.98] disabled:opacity-60 sm:col-span-2"
           >
             <Download className="size-5" />
             حفظ
           </button>
         )}
-        <a
-          href={whatsappLink(contacts[0].wa, message)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`flex items-center justify-center gap-2 rounded-full bg-[#1f8f4e] px-5 py-3.5 font-semibold text-white transition hover:bg-[#187a41] active:scale-[0.98] ${canShare ? "" : "sm:col-span-2"}`}
-        >
-          <WhatsAppIcon className="size-5" />
-          أرسل إثبات الدفع
-        </a>
       </div>
-
-      <ol className="mx-auto max-w-md space-y-3 rounded-3xl border border-brand/10 bg-paper p-4 sm:p-5">
-        <p className="text-sm font-bold text-ink">ماذا بعد؟</p>
-        <NextStep n={1} title={`ادفع ${feeText}`}>
-          <FeeBox compact />
-        </NextStep>
-        <NextStep n={2} title="أرسل لقطة التحويل عبر واتساب">
-          <p className="text-xs leading-6 text-ink/55">بزر «أرسل إثبات الدفع» أعلاه: الرسالة جاهزة برقمك التسلسلي، أرفق بها الصورة فقط.</p>
-        </NextStep>
-        <NextStep n={3} title="استلم بطاقتك الورقية">
-          <p className="text-xs leading-6 text-ink/55">يتواصل معك فريق الانتساب بعد التأكد من الدفع لتستلمها في الكلية.</p>
-        </NextStep>
-      </ol>
 
       <div className="mx-auto flex max-w-md justify-center">
         <button type="button" onClick={onAnother} className="inline-flex items-center gap-1.5 text-sm font-medium text-ink/60 hover:text-brand">
@@ -369,17 +343,5 @@ function MemberResult({ member, onAnother }: { member: Member & { justJoined?: b
         </button>
       </div>
     </div>
-  );
-}
-
-function NextStep({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
-  return (
-    <li className="flex gap-3">
-      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-sand font-display text-xs font-bold text-brand">{n}</span>
-      <div className="min-w-0 flex-1 space-y-2">
-        <p className="pt-0.5 text-sm font-semibold text-ink">{title}</p>
-        {children}
-      </div>
-    </li>
   );
 }

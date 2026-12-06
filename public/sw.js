@@ -2,7 +2,9 @@
    - الملفات الثابتة (الخطوط، السكربتات، الصور) من الذاكرة أولًا → فتح فوري
    - الصفحات من الشبكة أولًا، مع نسخة احتياطية عند انقطاع الاتصال
    - لا يُخزَّن شيء من لوحة القادة أو الـ API أبدًا */
-const VERSION = "okaz-v1";
+const VERSION = "okaz-v2";
+// أثناء التطوير لا نخزّن شيئًا (الملفات تتغير باستمرار)
+const DEV = self.location.hostname === "localhost" || self.location.hostname === "127.0.0.1";
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 const PRECACHE = ["/", "/join", "/icons/icon-192.png", "/brand/okaz-logo.webp"];
@@ -20,7 +22,7 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
-  if (req.method !== "GET") return;
+  if (DEV || req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/admin") || url.pathname.startsWith("/api")) return;
@@ -49,4 +51,44 @@ self.addEventListener("fetch", (e) => {
         .catch(async () => (await caches.match(req)) || (await caches.match("/")) || Response.error()),
     );
   }
+});
+
+/* ---------- الإشعارات ---------- */
+self.addEventListener("push", (e) => {
+  let data = {};
+  try {
+    data = e.data ? e.data.json() : {};
+  } catch {
+    data = { body: e.data && e.data.text() };
+  }
+  const title = data.title || "نادي عكاظ الثقافي";
+  e.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || "",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/badge-96.png",
+      tag: data.tag,
+      renotify: Boolean(data.tag),
+      dir: "rtl",
+      lang: "ar",
+      data: { url: data.url || "/" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || "/", self.location.origin).href;
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      // نافذة مفتوحة؟ نفتح الصفحة فيها بدل نافذة جديدة
+      for (const c of list) {
+        if (c.url.startsWith(self.location.origin) && "focus" in c) {
+          c.navigate(url).catch(() => {});
+          return c.focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    }),
+  );
 });

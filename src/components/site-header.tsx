@@ -30,7 +30,7 @@ export function SiteHeader() {
 
   return (
     <header
-      className={`sticky top-0 z-40 transition-[background,box-shadow,border-color] duration-300 ${
+      className={`sticky top-0 z-40 pt-[env(safe-area-inset-top)] transition-[background,box-shadow,border-color] duration-300 ${
         scrolled || open
           ? "border-b border-brand/10 bg-paper/85 shadow-[0_6px_30px_-18px_rgb(71_35_25/0.45)] backdrop-blur-xl"
           : "border-b border-transparent bg-paper/0"
@@ -75,7 +75,7 @@ export function SiteHeader() {
       </div>
 
       {open && (
-        <nav id="mobile-nav" aria-label="التنقل" className="container-site h-[calc(100dvh-4.5rem)] animate-rise pt-2 pb-8 md:hidden">
+        <nav id="mobile-nav" aria-label="التنقل" className="container-site h-[calc(100dvh-4.5rem-env(safe-area-inset-top))] animate-rise pt-2 pb-8 md:hidden">
           <ul className="space-y-1">
             {navigation.map((item) => (
               <li key={item.href}>

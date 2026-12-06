@@ -13,7 +13,7 @@ export function Eyebrow({ children, tone = "dark" }: { children: React.ReactNode
 
 export function PageHero({ eyebrow, title, lead }: { eyebrow: string; title: React.ReactNode; lead?: string }) {
   return (
-    <section className="relative -mt-[4.5rem] overflow-hidden border-b border-brand/10 bg-parchment pt-[4.5rem]">
+    <section className="relative -mt-[calc(4.5rem+env(safe-area-inset-top))] overflow-hidden border-b border-brand/10 bg-parchment pt-[calc(4.5rem+env(safe-area-inset-top))]">
       <svg
         aria-hidden
         viewBox="0 0 1200 300"

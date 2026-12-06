@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/auth";
 import { InstallButton } from "@/components/pwa";
+import { PushSetup } from "@/components/push-setup";
 import { PasswordForm } from "./password-form";
 
 export default async function AccountPage() {
@@ -12,6 +13,7 @@ export default async function AccountPage() {
           {me.email}
         </p>
       </div>
+      <PushSetup audience="admin" />
       <PasswordForm />
       <InstallButton className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-brand/20 bg-paper px-5 py-3 text-sm font-semibold text-brand transition hover:bg-sand active:scale-[0.98]" />
     </div>

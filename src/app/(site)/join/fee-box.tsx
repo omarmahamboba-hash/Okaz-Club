@@ -22,7 +22,7 @@ export function FeeBox({ compact = false }: { compact?: boolean }) {
         <p className="text-sm font-semibold text-ink/70">
           رسوم الانتساب <span className="text-xs font-normal text-ink/45">· للموسم كاملًا</span>
         </p>
-        <p className="font-display text-2xl font-black text-brand">{feeText}</p>
+        <p className="shrink-0 font-display text-2xl font-black whitespace-nowrap text-brand">{feeText}</p>
       </div>
       <ul className="mt-3 grid grid-cols-2 gap-2">
         {membershipFee.methods.map((m) => (

@@ -6,6 +6,7 @@ import { listMembers, type MemberRecord } from "@/lib/registrations";
 import { listAnnouncements } from "@/lib/announcements-store";
 import { KINDS, fmtFull, isVisible, sortForDisplay, type Announcement } from "@/lib/announcements";
 import { DuneLines } from "@/components/brand";
+import { PushSetup } from "@/components/push-setup";
 
 const DAY = 86_400_000;
 const dayKey = (d: Date | string) => new Date(d).toISOString().slice(0, 10);
@@ -50,7 +51,8 @@ function analyse(members: MemberRecord[]) {
     today: members.filter((m) => dayKey(m.createdAt) === today).length,
     week: members.filter((m) => now - new Date(m.createdAt).getTime() < 7 * DAY).length,
     delivered,
-    pending: members.length - delivered,
+    review: members.filter((m) => m.status === "review").length,
+    approved: members.filter((m) => m.status === "approved").length,
     trend: days.map((d) => ({ day: d, n: perDay.get(d)! })),
     byDept: count((m) => m.department),
     byCommittee: count((m) => m.committee),
@@ -109,11 +111,13 @@ export default async function DashboardPage() {
         </div>
       </section>
 
+      <PushSetup audience="admin" compact />
+
       {/* مؤشرات */}
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="اليوم" value={s.today} />
-        <Kpi label="آخر 7 أيام" value={s.week} />
-        <Kpi label="بانتظار البطاقة" value={s.pending} tone="sienna" href="/admin/members?status=pending" />
+        <Kpi label="إثباتات للمراجعة" value={s.review} tone="sienna" href="/admin/payments" />
+        <Kpi label="جاهز للاستلام" value={s.approved} href="/admin/members?status=approved" />
         <Kpi label="استلموا البطاقة" value={s.delivered} sub={s.total ? `${Math.round((s.delivered / s.total) * 100)}%` : undefined} href="/admin/members?status=card_delivered" />
       </dl>
 

@@ -1,11 +1,20 @@
 "use client";
 
 import { useDeferredValue, useMemo, useOptimistic, useState, useTransition } from "react";
-import { Check, CheckCircle2, ChevronDown, Circle, Copy, Download, Search, X } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, Circle, Copy, Download, ImageIcon, Search, X } from "lucide-react";
 import { club, committees, departmentCode, departmentGroups, departments, feeText, formatPhone } from "@/content/site";
 import type { MemberRecord, MemberStatus } from "@/lib/registrations";
+
+const STATUSES = ["pending", "review", "approved", "card_delivered"] as const;
+const STATUS_TONE: Record<MemberStatus, string> = {
+  pending: "bg-ink/6 text-ink/55",
+  review: "bg-gold/25 text-ochre",
+  approved: "bg-[#1f8f4e]/12 text-[#1f8f4e]",
+  card_delivered: "bg-brand/10 text-brand",
+};
 import { WhatsAppIcon } from "@/components/brand";
-import { updateMemberStatus } from "../../actions";
+import { markDelivered } from "../../actions";
+import { STATUS_LABEL } from "@/lib/member-status";
 
 const OTHER = "__other";
 const known = new Set<string>(departments);
@@ -18,7 +27,7 @@ export function MembersTable({ members, initialStatus = "" }: { members: MemberR
   const query = useDeferredValue(q); // الكتابة تبقى سلسة حتى مع قائمة طويلة
   const [dept, setDept] = useState("");
   const [com, setCom] = useState("");
-  const [status, setStatus] = useState<"" | MemberStatus>(initialStatus === "pending" || initialStatus === "card_delivered" ? initialStatus : "");
+  const [status, setStatus] = useState<"" | MemberStatus>((STATUSES as readonly string[]).includes(initialStatus) ? (initialStatus as MemberStatus) : "");
 
   const base = useMemo(() => {
     const t = query.trim().toLowerCase().replace(/\s+/g, "");
@@ -31,7 +40,7 @@ export function MembersTable({ members, initialStatus = "" }: { members: MemberR
   }, [members, query, dept, com]);
 
   const counts = useMemo(
-    () => ({ all: base.length, pending: base.filter((m) => m.status === "pending").length, card_delivered: base.filter((m) => m.status === "card_delivered").length }),
+    () => Object.fromEntries([["", base.length], ...STATUSES.map((st) => [st, base.filter((m) => m.status === st).length])]) as Record<"" | MemberStatus, number>,
     [base],
   );
   const filtered = status ? base.filter((m) => m.status === status) : base;
@@ -54,7 +63,7 @@ export function MembersTable({ members, initialStatus = "" }: { members: MemberR
       </div>
 
       {/* البحث والفلاتر: تبقى في متناول اليد أثناء التمرير */}
-      <div className="sticky top-16 z-20 -mx-5 space-y-2 bg-parchment/95 px-5 py-2 backdrop-blur sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none">
+      <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 -mx-5 space-y-2 bg-parchment/95 px-5 py-2 backdrop-blur sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none">
         <div className="grid gap-2 sm:grid-cols-[1.5fr_1fr_1fr]">
           <label className="relative">
             <span className="sr-only">بحث</span>
@@ -87,13 +96,7 @@ export function MembersTable({ members, initialStatus = "" }: { members: MemberR
         </div>
 
         <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none]">
-          {(
-            [
-              ["", "الكل", counts.all],
-              ["pending", "لم يستلم", counts.pending],
-              ["card_delivered", "استلم", counts.card_delivered],
-            ] as const
-          ).map(([v, label, n]) => (
+          {([["", "الكل"], ...STATUSES.map((st) => [st, STATUS_LABEL[st]])] as ["" | MemberStatus, string][]).map(([v, label]) => (
             <button
               key={v}
               type="button"
@@ -104,7 +107,7 @@ export function MembersTable({ members, initialStatus = "" }: { members: MemberR
               }`}
             >
               {label}
-              <span className={`rounded-full px-1.5 text-xs tabular-nums ${status === v ? "bg-paper/15" : "bg-sand text-brand"}`}>{n}</span>
+              <span className={`rounded-full px-1.5 text-xs tabular-nums ${status === v ? "bg-paper/15" : "bg-sand text-brand"}`}>{counts[v]}</span>
             </button>
           ))}
           {filtering && (
@@ -164,9 +167,8 @@ function MemberRow({ m }: { m: MemberRecord }) {
           type="button"
           onClick={() =>
             start(async () => {
-              const next = delivered ? "pending" : "card_delivered";
-              setStatus(next);
-              await updateMemberStatus(m.id, next);
+              setStatus(delivered ? "approved" : "card_delivered");
+              await markDelivered(m.id, !delivered);
             })
           }
           aria-label={delivered ? "استلم البطاقة — إلغاء" : "تسليم البطاقة"}
@@ -185,11 +187,12 @@ function MemberRow({ m }: { m: MemberRecord }) {
               </span>
             )}
           </p>
-          <p className="truncate text-xs text-ink/50">
+          <p className="flex items-center gap-1.5 truncate text-xs text-ink/50">
+            <span className={`shrink-0 rounded-full px-2 py-px text-[10px] font-bold ${STATUS_TONE[status]}`}>{STATUS_LABEL[status]}</span>
             <span dir="ltr" className="font-mono">
               {m.id}
-            </span>{" "}
-            · {m.department} · {m.level}
+            </span>
+            <span className="truncate">· {m.department}</span>
           </p>
         </button>
 
@@ -219,6 +222,8 @@ function MemberRow({ m }: { m: MemberRecord }) {
             <Info label="التخصص">{m.department}</Info>
             <Info label="المستوى">{m.level}</Info>
             <Info label="تاريخ التسجيل">{fmtDate(m.createdAt)}</Info>
+            {m.reviewedBy && <Info label="راجع الدفع">{m.reviewedBy.split("@")[0]}</Info>}
+            {m.reviewNote && m.status === "pending" && <Info label="سبب الرفض">{m.reviewNote}</Info>}
             {m.skills && (
               <div className="col-span-2 sm:col-span-4">
                 <Info label="المواهب">{m.skills}</Info>
@@ -226,6 +231,11 @@ function MemberRow({ m }: { m: MemberRecord }) {
             )}
           </dl>
           <div className="flex flex-wrap gap-2">
+            {m.hasProof && (
+              <a href={`/admin/proof/${m.id}`} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 rounded-full bg-gold/25 px-3.5 py-2 text-xs font-semibold text-ochre transition hover:bg-gold/35 active:scale-95">
+                <ImageIcon className="size-3.5" /> صورة الإثبات
+              </a>
+            )}
             {templates.map((t) => (
               <a
                 key={t.label}

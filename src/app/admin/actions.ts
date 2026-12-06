@@ -9,7 +9,10 @@ import { supabase } from "@/lib/db";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { announcementSchema, type AnnouncementInput } from "@/lib/announcements";
 import { createAnnouncement, deleteAnnouncement, getAnnouncement, updateAnnouncement } from "@/lib/announcements-store";
-import { setMemberStatus, type MemberStatus } from "@/lib/registrations";
+import { after } from "next/server";
+import { feeText } from "@/content/site";
+import { reviewPayment, setDelivered } from "@/lib/registrations";
+import { notifyMember, saveSubscription, subscriptionSchema } from "@/lib/push";
 
 /* ---------- الدخول ---------- */
 
@@ -184,10 +187,61 @@ export async function removeAnnouncement(id: string) {
 
 /* ---------- المنتسبون ---------- */
 
-export async function updateMemberStatus(id: string, status: MemberStatus) {
-  await requireAdmin();
-  if (status !== "pending" && status !== "card_delivered") return;
-  await setMemberStatus(id, status);
+function refreshMembers() {
   revalidatePath("/admin/members");
+  revalidatePath("/admin/payments");
   revalidatePath("/admin");
+}
+
+/** تسليم البطاقة أو التراجع عنه */
+export async function markDelivered(id: string, delivered: boolean) {
+  const admin = await requireAdmin();
+  await setDelivered(String(id), Boolean(delivered), admin.email);
+  refreshMembers();
+}
+
+export type ReviewResult = { ok: boolean; error?: string };
+
+/** قبول إثبات الدفع: يصل المنتسب إشعار ليستلم بطاقته */
+export async function approvePayment(id: string): Promise<ReviewResult> {
+  const admin = await requireAdmin();
+  const m = await reviewPayment(String(id), "approve", admin.email).catch(() => null);
+  if (!m) return { ok: false, error: "تعذّر الحفظ. حاول مجددًا." };
+  after(() =>
+    notifyMember(m.id, {
+      title: "تم قبول انتسابك 🎉",
+      body: `مرحبًا ${m.fullName.split(" ")[0]}، تأكّد دفعك. بطاقتك رقم ${m.id} جاهزة للاستلام في الكلية.`,
+      url: "/join",
+      tag: "membership",
+    }),
+  );
+  refreshMembers();
+  return { ok: true };
+}
+
+/** رفض الإثبات مع السبب: يعود الطلب للمنتسب ليرفع صورة صحيحة */
+export async function rejectPayment(id: string, note: string): Promise<ReviewResult> {
+  const admin = await requireAdmin();
+  const reason = String(note ?? "").trim().slice(0, 120);
+  const m = await reviewPayment(String(id), "reject", admin.email, reason).catch(() => null);
+  if (!m) return { ok: false, error: "تعذّر الحفظ. حاول مجددًا." };
+  after(() =>
+    notifyMember(m.id, {
+      title: "إثبات الدفع يحتاج تصحيحًا",
+      body: `${m.reviewNote} ارفع صورة جديدة لتحويل ${feeText}.`,
+      url: "/join",
+      tag: "membership",
+    }),
+  );
+  refreshMembers();
+  return { ok: true };
+}
+
+/** تفعيل إشعارات القائد على هذا الجهاز */
+export async function subscribeAdmin(sub: unknown): Promise<{ ok: boolean }> {
+  const admin = await requireAdmin();
+  const parsed = subscriptionSchema.safeParse(sub);
+  if (!parsed.success) return { ok: false };
+  await saveSubscription(parsed.data, { adminEmail: admin.email });
+  return { ok: true };
 }

@@ -59,4 +59,4 @@ export type Member = MembershipInput & { id: string; createdAt: string };
 export type JoinState =
   | { status: "idle" }
   | { status: "error"; message: string; fieldErrors?: FieldErrors; values?: Record<string, string> }
-  | { status: "success"; member: Member };
+  | { status: "success"; member: Member & { token: string } };
