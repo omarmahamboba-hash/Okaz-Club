@@ -54,9 +54,7 @@ export function AnnouncementCard({ a, featured = false, preview = false }: { a: 
   return (
     <article
       id={preview ? undefined : `a-${a.id}`}
-      className={`group relative flex h-full scroll-mt-28 flex-col overflow-hidden rounded-[1.75rem] border p-6 shadow-[0_24px_60px_-40px_rgb(71_35_25/0.6)] transition duration-300 sm:p-7 ${s.card} ${
-        preview ? "" : "hover:-translate-y-1 hover:shadow-[0_34px_70px_-40px_rgb(71_35_25/0.75)]"
-      }`}
+      className={`group relative flex h-full scroll-mt-28 flex-col overflow-hidden rounded-[1.75rem] border p-5 shadow-[0_24px_60px_-40px_rgb(71_35_25/0.6)] sm:p-7 ${s.card}`}
     >
       <svg aria-hidden viewBox="0 0 400 160" preserveAspectRatio="none" className={`pointer-events-none absolute inset-x-0 bottom-0 h-28 w-full ${s.lines}`} fill="none">
         {Array.from({ length: 7 }, (_, i) => (
@@ -70,21 +68,21 @@ export function AnnouncementCard({ a, featured = false, preview = false }: { a: 
           {KINDS[a.kind].label}
         </span>
         {a.startsAt && (
-          <time dateTime={a.startsAt} className={`grid min-w-16 place-items-center rounded-2xl px-3 py-2 text-center leading-none ${s.date}`}>
-            <span className="font-display text-2xl font-black">{fmtDay(a.startsAt)}</span>
+          <time dateTime={a.startsAt} className={`grid min-w-14 place-items-center rounded-2xl px-3 py-1.5 text-center leading-none sm:min-w-16 sm:py-2 ${s.date}`}>
+            <span className="font-display text-xl font-black sm:text-2xl">{fmtDay(a.startsAt)}</span>
             <span className="mt-1 text-[11px] font-semibold">{fmtMonth(a.startsAt)}</span>
           </time>
         )}
       </header>
 
-      <div className="relative mt-5 flex-1">
-        <h3 className={`font-display leading-[1.45] font-bold ${featured ? "text-2xl sm:text-[1.7rem]" : "text-xl"}`}>
+      <div className="relative mt-3.5 max-w-3xl flex-1 sm:mt-4">
+        <h3 className={`font-display leading-[1.45] font-bold ${featured ? "text-xl sm:text-[1.7rem]" : "text-lg sm:text-xl"}`}>
           {a.title || "عنوان الإعلان"}
         </h3>
-        {a.body && <p className={`mt-3 leading-7 ${s.muted}`}>{a.body}</p>}
+        {a.body && <p className={`mt-2 line-clamp-2 leading-7 sm:line-clamp-3 ${s.muted}`}>{a.body}</p>}
 
         {(a.startsAt || a.location) && (
-          <ul className={`mt-5 space-y-1.5 text-sm ${s.muted}`}>
+          <ul className={`mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm ${s.muted}`}>
             {a.startsAt && (
               <li className="flex items-center gap-2">
                 <CalendarDays className="size-4 shrink-0" />
@@ -103,7 +101,7 @@ export function AnnouncementCard({ a, featured = false, preview = false }: { a: 
         )}
       </div>
 
-      <footer className="relative mt-6 flex items-center gap-2">
+      <footer className="relative mt-4 flex items-center gap-2 sm:mt-6">
         {a.linkUrl &&
           (external ? (
             <a href={a.linkUrl} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition active:scale-[0.97] ${s.cta}`}>

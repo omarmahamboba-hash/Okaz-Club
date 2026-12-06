@@ -2,10 +2,11 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AlertCircle, ArrowLeft, Check, Download, Loader2, Share2, UserPlus } from "lucide-react";
+import Link from "next/link";
+import { AlertCircle, ArrowLeft, Check, CheckCircle2, Download, Loader2, Share2, UserPlus } from "lucide-react";
 import { joinClub } from "./actions";
-import { club, committees, contacts, departmentGroups, levels, whatsappLink } from "@/content/site";
-import { membershipSchema, type FieldErrors, type JoinState, type Member } from "@/lib/membership";
+import { club, committees, contacts, departmentGroups, feeText, levels, whatsappLink } from "@/content/site";
+import { OTHER_DEPARTMENT, membershipFields, type FieldErrors, type JoinState, type Member } from "@/lib/membership";
 import { WhatsAppIcon } from "@/components/brand";
 import { MemberCard as MemberCardView } from "./member-card";
 import { FeeBox } from "./fee-box";
@@ -50,7 +51,7 @@ export function JoinForm() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(m));
         } catch {}
-        setMember(m);
+        setMember({ ...m, justJoined: true } as Member);
         window.scrollTo({ top: 0, behavior: "smooth" });
       }}
     />
@@ -77,10 +78,10 @@ function FormInner({ onSuccess }: { onSuccess: (m: Member) => void }) {
   }, [state, onSuccess]);
 
   function validate(name: Field, value: string) {
-    const r = membershipSchema.shape[name].safeParse(value);
+    const r = membershipFields.shape[name].safeParse(value);
     setErrors((e) => ({ ...e, [name]: r.success ? undefined : r.error.issues[0]?.message }));
   }
-  const isField = (n: string): n is Field => n in membershipSchema.shape;
+  const isField = (n: string): n is Field => n in membershipFields.shape;
   const onBlur = (e: React.FocusEvent<HTMLFormElement>) => {
     const t = e.target as unknown as HTMLInputElement;
     if (isField(t.name) && t.value) validate(t.name, t.value);
@@ -92,6 +93,9 @@ function FormInner({ onSuccess }: { onSuccess: (m: Member) => void }) {
 
   const err = state.status === "error" ? state : null;
   const v = err?.values ?? {};
+  const [dept, setDept] = useState(v.department ?? "");
+  useEffect(() => setDept(v.department ?? ""), [v.department]);
+  const other = dept === OTHER_DEPARTMENT;
   const hasFieldErrors = Object.values(errors).some(Boolean);
 
   return (
@@ -110,7 +114,7 @@ function FormInner({ onSuccess }: { onSuccess: (m: Member) => void }) {
 
         <div className="grid gap-6 sm:grid-cols-2">
           <Field label="التخصص" name="department" error={errors.department}>
-            <select id="department" name="department" required defaultValue={v.department ?? ""} className={inputCls(errors.department)} aria-invalid={!!errors.department}>
+            <select id="department" name="department" required value={dept} onChange={(e) => setDept(e.target.value)} className={inputCls(errors.department)} aria-invalid={!!errors.department}>
               <option value="" disabled>
                 اختر
               </option>
@@ -123,6 +127,23 @@ function FormInner({ onSuccess }: { onSuccess: (m: Member) => void }) {
               ))}
             </select>
           </Field>
+          {/* يظهر تحت «التخصص» مباشرة على الهاتف، وبعرض كامل على الشاشات الواسعة */}
+          <div className={other ? "animate-rise [animation-duration:0.4s] sm:order-3 sm:col-span-2" : "hidden"}>
+            <Field label="اكتب اسم تخصصك" name="departmentOther" error={errors.departmentOther}>
+              <input
+                id="departmentOther"
+                name="departmentOther"
+                type="text"
+                maxLength={60}
+                disabled={!other}
+                defaultValue={v.departmentOther}
+                placeholder="مثال: علم النفس"
+                className={inputCls(errors.departmentOther)}
+                aria-invalid={!!errors.departmentOther}
+              />
+            </Field>
+          </div>
+          <div className="sm:order-2">
           <Field label="المستوى" name="level" error={errors.level}>
             <select id="level" name="level" required defaultValue={v.level ?? ""} className={inputCls(errors.level)} aria-invalid={!!errors.level}>
               <option value="" disabled>
@@ -133,6 +154,8 @@ function FormInner({ onSuccess }: { onSuccess: (m: Member) => void }) {
               ))}
             </select>
           </Field>
+          </div>
+
         </div>
 
         <Field label="واتساب" name="phone" error={errors.phone}>
@@ -183,6 +206,13 @@ function FormInner({ onSuccess }: { onSuccess: (m: Member) => void }) {
             </>
           )}
         </button>
+        <p className="-mt-2 text-center text-xs leading-6 text-ink/45">
+          بإرسال الاستمارة توافق على{" "}
+          <Link href="/privacy" className="font-semibold text-brand underline-offset-4 hover:underline">
+            شروط الانتساب وسياسة الخصوصية
+          </Link>
+          .
+        </p>
       </form>
     </div>
   );
@@ -209,7 +239,7 @@ function Field({ label, name, optional, error, children }: { label: string; name
   );
 }
 
-function MemberResult({ member, onAnother }: { member: Member; onAnother: () => void }) {
+function MemberResult({ member, onAnother }: { member: Member & { justJoined?: boolean }; onAnother: () => void }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState<"save" | "share" | null>(null);
   const [canShare, setCanShare] = useState(false);
@@ -227,7 +257,9 @@ function MemberResult({ member, onAnother }: { member: Member; onAnother: () => 
     `• الاسم: ${member.fullName}`,
     `• التخصص: ${member.department} — ${member.level}`,
     `• اللجنة: ${member.committee}`,
+    `وأرفقت إثبات دفع رسوم الانتساب (${feeText}).`,
   ].join("\n");
+  const firstName = member.fullName.trim().split(/\s+/)[0];
 
   async function render() {
     const el = cardRef.current!;
@@ -266,6 +298,22 @@ function MemberResult({ member, onAnother }: { member: Member; onAnother: () => 
 
   return (
     <div className="animate-rise space-y-5">
+      <div role="status" className="mx-auto flex max-w-md items-start gap-3.5 rounded-3xl bg-[#1f8f4e]/10 p-4 ring-1 ring-[#1f8f4e]/20 sm:p-5">
+        <CheckCircle2 className="mt-0.5 size-7 shrink-0 text-[#1f8f4e]" />
+        <div>
+          <p className="font-display text-lg font-bold text-ink">
+            {member.justJoined ? `تم تسجيلك بنجاح يا ${firstName}!` : `مرحبًا مجددًا يا ${firstName}`}
+          </p>
+          <p className="mt-1 text-sm leading-6 text-ink/65">
+            رقمك التسلسلي{" "}
+            <b dir="ltr" className="font-mono text-ink">
+              {member.id}
+            </b>
+            . هذه بطاقتك الرقمية، احفظها ثم أكمل الخطوتين أدناه لتستلم البطاقة الورقية.
+          </p>
+        </div>
+      </div>
+
       <div className="mx-auto max-w-md overflow-hidden rounded-2xl shadow-[0_40px_80px_-40px_rgb(71_35_25/0.75)] ring-1 ring-brand/10">
         <MemberCardView ref={cardRef} member={member} />
       </div>
@@ -298,13 +346,22 @@ function MemberResult({ member, onAnother }: { member: Member; onAnother: () => 
           className={`flex items-center justify-center gap-2 rounded-full bg-[#1f8f4e] px-5 py-3.5 font-semibold text-white transition hover:bg-[#187a41] active:scale-[0.98] ${canShare ? "" : "sm:col-span-2"}`}
         >
           <WhatsAppIcon className="size-5" />
-          أكّد عبر واتساب
+          أرسل إثبات الدفع
         </a>
       </div>
 
-      <div className="mx-auto max-w-md">
-        <FeeBox compact />
-      </div>
+      <ol className="mx-auto max-w-md space-y-3 rounded-3xl border border-brand/10 bg-paper p-4 sm:p-5">
+        <p className="text-sm font-bold text-ink">ماذا بعد؟</p>
+        <NextStep n={1} title={`ادفع ${feeText}`}>
+          <FeeBox compact />
+        </NextStep>
+        <NextStep n={2} title="أرسل لقطة التحويل عبر واتساب">
+          <p className="text-xs leading-6 text-ink/55">بزر «أرسل إثبات الدفع» أعلاه: الرسالة جاهزة برقمك التسلسلي، أرفق بها الصورة فقط.</p>
+        </NextStep>
+        <NextStep n={3} title="استلم بطاقتك الورقية">
+          <p className="text-xs leading-6 text-ink/55">يتواصل معك فريق الانتساب بعد التأكد من الدفع لتستلمها في الكلية.</p>
+        </NextStep>
+      </ol>
 
       <div className="mx-auto flex max-w-md justify-center">
         <button type="button" onClick={onAnother} className="inline-flex items-center gap-1.5 text-sm font-medium text-ink/60 hover:text-brand">
@@ -312,5 +369,17 @@ function MemberResult({ member, onAnother }: { member: Member; onAnother: () => 
         </button>
       </div>
     </div>
+  );
+}
+
+function NextStep({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <li className="flex gap-3">
+      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-sand font-display text-xs font-bold text-brand">{n}</span>
+      <div className="min-w-0 flex-1 space-y-2">
+        <p className="pt-0.5 text-sm font-semibold text-ink">{title}</p>
+        {children}
+      </div>
+    </li>
   );
 }

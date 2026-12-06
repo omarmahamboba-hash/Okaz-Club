@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ArrowLeft, MapPin } from "lucide-react";
-import { club, contacts, developer, membershipFee, navigation, whatsappLink } from "@/content/site";
-import { BrandLink, DuneLines, WhatsAppIcon } from "./brand";
+import { club, developer, feeText, membershipFee, navigation, whatsappLink } from "@/content/site";
+import { BrandLink, DuneLines } from "./brand";
+import { ContactList } from "./contact-list";
 import { InstallButton } from "./pwa";
 
 export function SiteFooter() {
@@ -17,7 +18,7 @@ export function SiteFooter() {
           <div>
             <p className="font-display text-xl font-bold text-paper sm:text-2xl">كن جزءًا من عكاظ</p>
             <p className="mt-1 text-sm text-paper/55">
-              الانتساب مفتوح لكل التخصصات · {membershipFee.amount} أوقيات فقط
+              الانتساب مفتوح لكل التخصصات · {feeText} فقط
             </p>
           </div>
           <Link
@@ -42,7 +43,7 @@ export function SiteFooter() {
         </div>
 
         <FooterCol title="الموقع">
-          {[...navigation, { href: "/join", label: "الانتساب" }].map((n) => (
+          {[...navigation, { href: "/join", label: "الانتساب" }, { href: "/privacy", label: "الخصوصية والشروط" }].map((n) => (
             <li key={n.href}>
               <Link href={n.href} className="transition hover:text-gold">
                 {n.label}
@@ -51,18 +52,10 @@ export function SiteFooter() {
           ))}
         </FooterCol>
 
-        <FooterCol title="تواصل عبر واتساب">
-          {contacts.map((c) => (
-            <li key={c.wa}>
-              <a href={whatsappLink(c.wa)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 transition hover:text-gold">
-                <WhatsAppIcon className="size-4 text-gold/80" />
-                <span dir="ltr" className="tabular-nums">
-                  {c.label}
-                </span>
-              </a>
-            </li>
-          ))}
-        </FooterCol>
+        <div>
+          <p className="mb-4 text-xs font-bold tracking-wide text-gold/80">فريق الانتساب</p>
+          <ContactList tone="dark" />
+        </div>
 
         <FooterCol title="رسوم الانتساب">
           {membershipFee.methods.map((m) => (

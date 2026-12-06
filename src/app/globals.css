@@ -32,6 +32,14 @@
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 
   --animate-rise: rise 0.9s var(--ease-out-soft) both;
+  @keyframes fill {
+    from {
+      width: 0%;
+    }
+    to {
+      width: 100%;
+    }
+  }
   @keyframes rise {
     from {
       opacity: 0;
@@ -61,6 +69,39 @@
     outline: 2px solid var(--color-clay);
     outline-offset: 3px;
     border-radius: 6px;
+  }
+}
+
+/* قلم التحديد: يُرسم من اليمين إلى اليسار حين تظهر العبارة على الشاشة */
+@utility highlight {
+  color: var(--color-ink);
+  font-weight: 700;
+  background-color: transparent;
+  background-image: linear-gradient(100deg, transparent 0.15em, color-mix(in oklab, var(--color-gold) 55%, transparent) 0.3em, color-mix(in oklab, var(--color-gold) 70%, transparent) calc(100% - 0.3em), transparent calc(100% - 0.1em));
+  background-repeat: no-repeat;
+  background-position: right 0 bottom 0.12em;
+  background-size: 100% 0.62em;
+  padding-inline: 0.12em;
+  border-radius: 0.2em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  animation: highlight-draw 0.9s var(--ease-out-soft) both;
+  animation-timeline: view();
+  animation-range: entry 20% cover 35%;
+}
+
+@keyframes highlight-draw {
+  from {
+    background-size: 0% 0.62em;
+  }
+  to {
+    background-size: 100% 0.62em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .highlight {
+    animation: none;
   }
 }
 

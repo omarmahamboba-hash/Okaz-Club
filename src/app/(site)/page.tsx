@@ -1,16 +1,16 @@
 import Link from "next/link";
-import { ArrowLeft, Calendar, Camera, Feather, Handshake, Lamp, ScrollText, Sparkles, Users } from "lucide-react";
+import { ArrowLeft, Calendar, Camera, Feather, Handshake, Users } from "lucide-react";
 import { about, club, committees } from "@/content/site";
 import { allLeaders, president } from "@/content/leaders";
 import { listPublicAnnouncements } from "@/lib/announcements-store";
 import { AnnouncementCard } from "@/components/announcement-card";
+import { AnnouncementsCarousel } from "@/components/announcements-carousel";
 import { DuneLines, Logo } from "@/components/brand";
 import { Avatar } from "@/components/avatar";
 
 export const revalidate = 60;
 
 const committeeIcons = { feather: Feather, camera: Camera, handshake: Handshake, calendar: Calendar, users: Users };
-const goalIcons = { lamp: Lamp, sparkles: Sparkles, users: Users, scroll: ScrollText };
 
 export default async function HomePage() {
   const announcements = await listPublicAnnouncements();
@@ -79,46 +79,38 @@ export default async function HomePage() {
           {announcements.length === 0 ? (
             <p className="rounded-3xl border border-dashed border-brand/20 p-10 text-center text-ink/50">لا توجد إعلانات حاليًا.</p>
           ) : (
-            <div className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 [&::-webkit-scrollbar]:hidden">
+            <AnnouncementsCarousel>
               {announcements.map((a, i) => (
-                <div
-                  key={a.id}
-                  className={`w-[85%] shrink-0 snap-center sm:w-auto ${i === 0 && announcements.length !== 2 ? "sm:col-span-2" : ""}`}
-                >
-                  <AnnouncementCard a={a} featured={i === 0} />
-                </div>
+                <AnnouncementCard key={a.id} a={a} featured={i === 0} />
               ))}
-            </div>
+            </AnnouncementsCarousel>
           )}
         </div>
       </section>
 
       {/* ============ من نحن ============ */}
       <section className="pb-16 sm:pb-24" aria-labelledby="about-title">
-        <div className="container-site grid items-center gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
-          <div>
-            <p className="mb-3 text-sm font-semibold text-clay">من نحن</p>
+        <div className="container-site">
+          <div className="mx-auto max-w-4xl">
+            <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-clay">
+              <span className="h-px w-8 bg-clay/50" />
+              من نحن
+            </p>
             <h2 id="about-title" className="font-display text-3xl leading-tight font-bold text-ink sm:text-4xl">
               منبرٌ طلابي لكل التخصصات
             </h2>
-            <p className="mt-5 font-serif text-xl leading-[1.9] text-umber sm:text-[1.4rem]">{about.lead}</p>
+            <p className="mt-6 font-serif text-[1.35rem] leading-[2.1] text-umber sm:text-[1.75rem] sm:leading-[2.05]">
+              {about.story.split(/(\[[^\]]+\])/).map((part, i) =>
+                part.startsWith("[") ? (
+                  <mark key={i} className="highlight">
+                    {part.slice(1, -1)}
+                  </mark>
+                ) : (
+                  part
+                ),
+              )}
+            </p>
           </div>
-
-          <ul className="grid grid-cols-2 gap-3 sm:gap-4">
-            {about.goals.map((g, i) => {
-              const Icon = goalIcons[g.icon];
-              return (
-                <li
-                  key={g.title}
-                  className={`rounded-3xl p-5 sm:p-6 ${i === 0 || i === 3 ? "bg-brand text-paper" : "bg-parchment text-ink"}`}
-                >
-                  <Icon className={`size-6 ${i === 0 || i === 3 ? "text-gold" : "text-brand"}`} />
-                  <h3 className="mt-4 font-display text-[0.95rem] leading-7 font-bold sm:text-base">{g.title}</h3>
-                  <p className={`mt-1 text-sm leading-6 ${i === 0 || i === 3 ? "text-paper/70" : "text-ink/55"}`}>{g.text}</p>
-                </li>
-              );
-            })}
-          </ul>
         </div>
       </section>
 

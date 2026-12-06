@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { sharePreview } from "@/lib/seo";
+import Link from "next/link";
 import { Suspense } from "react";
-import { club, contacts, membershipFee, whatsappLink } from "@/content/site";
+import { CalendarHeart, ChevronDown, IdCard, Mic, Sparkles, Users } from "lucide-react";
+import { benefits, club, faq, feeText, joinSteps } from "@/content/site";
+import { sharePreview } from "@/lib/seo";
 import { PageHero } from "@/components/section";
-import { WhatsAppIcon } from "@/components/brand";
+import { ContactList } from "@/components/contact-list";
 import { JoinForm } from "./join-form";
 import { FeeBox } from "./fee-box";
 
@@ -13,56 +15,99 @@ export const metadata: Metadata = {
   ...sharePreview({
     path: "/join",
     title: `الانتساب إلى ${club.name}`,
-    description: `سجّل في دقيقة واحصل على بطاقتك الرقمية فورًا · الرسوم ${membershipFee.amount} أوقيات.`,
+    description: `سجّل في دقيقة واحصل على بطاقتك الرقمية فورًا · الرسوم ${feeText}.`,
   }),
 };
 
-const steps = ["املأ الاستمارة واحصل على بطاقتك", `ادفع الرسوم: ${membershipFee.amount} أوقيات`, "استلم البطاقة الورقية في الكلية"];
+const benefitIcons = { idcard: IdCard, mic: Mic, users: Users, calendar: CalendarHeart, sparkles: Sparkles };
 
 export default function JoinPage() {
   return (
     <>
       <PageHero eyebrow={`الحملة الكبرى للانتساب · ${club.season}`} title="انضم إلى عكاظ" />
 
-      <section className="py-12 sm:py-16">
-        <div className="container-site grid items-start gap-10 lg:grid-cols-[1.6fr_1fr] lg:gap-14">
+      <section className="py-10 sm:py-16">
+        <div className="container-site grid items-start gap-8 lg:grid-cols-[1.6fr_1fr] lg:gap-14">
           <Suspense>
             <JoinForm />
           </Suspense>
 
-          <aside className="space-y-6 lg:sticky lg:top-28">
-            <ol className="rounded-3xl border border-brand/10 p-6">
-              {steps.map((s, i) => (
-                <li key={s} className="flex items-center gap-4 py-2.5">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sand font-display text-sm font-bold text-brand">{i + 1}</span>
-                  <span className="text-sm font-medium text-ink/80">{s}</span>
-                </li>
-              ))}
-            </ol>
+          <aside className="space-y-5 lg:sticky lg:top-28">
+            <div className="rounded-3xl border border-brand/10 p-5 sm:p-6">
+              <p className="mb-4 font-display font-bold text-ink">كيف يتم الانتساب؟</p>
+              <ol className="relative space-y-5 before:absolute before:inset-y-3 before:start-[0.95rem] before:w-px before:bg-brand/15">
+                {joinSteps.map((s, i) => (
+                  <li key={s.title} className="relative flex gap-3.5">
+                    <span className="relative grid size-8 shrink-0 place-items-center rounded-full bg-sand font-display text-sm font-bold text-brand ring-4 ring-paper">{i + 1}</span>
+                    <div>
+                      <p className="text-sm font-bold text-ink">{s.title}</p>
+                      <p className="mt-0.5 text-xs leading-6 text-ink/55">{s.text}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
 
             <FeeBox />
 
-            <div className="rounded-3xl bg-parchment p-6">
-              <p className="mb-3 text-sm font-semibold text-ink/70">سؤال؟ راسلنا</p>
-              <ul className="space-y-2">
-                {contacts.map((c) => (
-                  <li key={c.wa}>
-                    <a
-                      href={whatsappLink(c.wa)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-between rounded-2xl bg-paper px-4 py-3 text-sm transition hover:ring-1 hover:ring-brand/20 active:scale-[0.99]"
-                    >
-                      <span dir="ltr" className="font-semibold tabular-nums text-ink">
-                        {c.label}
-                      </span>
-                      <WhatsAppIcon className="size-5 text-[#1f8f4e]" />
-                    </a>
-                  </li>
-                ))}
-              </ul>
+            <div className="rounded-3xl bg-parchment p-5 sm:p-6">
+              <p className="font-display font-bold text-ink">فريق الانتساب</p>
+              <p className="mt-1 mb-4 text-xs text-ink/55">لسؤال أو لإرسال إثبات الدفع</p>
+              <ContactList />
             </div>
           </aside>
+        </div>
+      </section>
+
+      {/* ============ لماذا تنتسب ============ */}
+      <section className="border-y border-brand/10 bg-parchment py-14 sm:py-20" aria-labelledby="benefits-title">
+        <div className="container-site">
+          <h2 id="benefits-title" className="font-display text-2xl font-bold text-ink sm:text-3xl">
+            ماذا يمنحك الانتساب؟
+          </h2>
+          <ul className="mt-8 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+            {benefits.map((b) => {
+              const Icon = benefitIcons[b.icon];
+              return (
+                <li key={b.title} className="flex gap-4">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand text-gold">
+                    <Icon className="size-5" />
+                  </span>
+                  <div>
+                    <h3 className="font-display font-bold text-ink">{b.title}</h3>
+                    <p className="mt-1 text-sm leading-7 text-ink/60">{b.text}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
+
+      {/* ============ الأسئلة الشائعة ============ */}
+      <section className="py-14 sm:py-20" aria-labelledby="faq-title">
+        <div className="container-site max-w-3xl">
+          <h2 id="faq-title" className="font-display text-2xl font-bold text-ink sm:text-3xl">
+            أسئلة شائعة
+          </h2>
+          <div className="mt-6 divide-y divide-brand/10 border-y border-brand/10">
+            {faq.map((f) => (
+              <details key={f.q} className="group">
+                <summary className="flex cursor-pointer touch-manipulation list-none items-center justify-between gap-4 py-4 font-semibold text-ink transition hover:text-brand [&::-webkit-details-marker]:hidden">
+                  {f.q}
+                  <ChevronDown className="size-5 shrink-0 text-brand/60 transition-transform duration-200 group-open:rotate-180" />
+                </summary>
+                <p className="pb-5 text-sm leading-7 text-ink/65">{f.a}</p>
+              </details>
+            ))}
+          </div>
+          <p className="mt-6 text-sm text-ink/55">
+            اقرأ أيضًا{" "}
+            <Link href="/privacy" className="font-semibold text-brand underline-offset-4 hover:underline">
+              الخصوصية وشروط الانتساب
+            </Link>
+            .
+          </p>
         </div>
       </section>
     </>

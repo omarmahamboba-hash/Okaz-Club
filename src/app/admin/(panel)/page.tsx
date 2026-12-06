@@ -113,8 +113,8 @@ export default async function DashboardPage() {
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="اليوم" value={s.today} />
         <Kpi label="آخر 7 أيام" value={s.week} />
-        <Kpi label="بانتظار البطاقة" value={s.pending} tone="sienna" />
-        <Kpi label="استلموا البطاقة" value={s.delivered} sub={s.total ? `${Math.round((s.delivered / s.total) * 100)}%` : undefined} />
+        <Kpi label="بانتظار البطاقة" value={s.pending} tone="sienna" href="/admin/members?status=pending" />
+        <Kpi label="استلموا البطاقة" value={s.delivered} sub={s.total ? `${Math.round((s.delivered / s.total) * 100)}%` : undefined} href="/admin/members?status=card_delivered" />
       </dl>
 
       <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr] lg:gap-6">
@@ -232,15 +232,24 @@ function Quick({ href, icon, children, primary }: { href: string; icon: React.Re
   );
 }
 
-function Kpi({ label, value, sub, tone }: { label: string; value: number; sub?: string; tone?: "sienna" }) {
-  return (
-    <div className="rounded-3xl bg-paper p-4 ring-1 ring-brand/5 sm:p-5">
+function Kpi({ label, value, sub, tone, href }: { label: string; value: number; sub?: string; tone?: "sienna"; href?: string }) {
+  const body = (
+    <>
       <dt className="text-xs font-semibold text-ink/50">{label}</dt>
       <dd className="mt-1 flex items-baseline gap-2">
         <span className={`font-display text-3xl font-black tabular-nums ${tone === "sienna" ? "text-sienna" : "text-brand"}`}>{value}</span>
         {sub && <span className="text-xs font-semibold text-ink/40 tabular-nums">{sub}</span>}
       </dd>
-    </div>
+      {href && <ArrowLeft className="absolute top-4 end-4 size-4 text-ink/25 transition group-hover:-translate-x-0.5 group-hover:text-brand" />}
+    </>
+  );
+  const cls = "group relative block rounded-3xl bg-paper p-4 ring-1 ring-brand/5 sm:p-5";
+  return href ? (
+    <Link href={href} className={`${cls} transition hover:ring-brand/20 active:scale-[0.98]`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
   );
 }
 

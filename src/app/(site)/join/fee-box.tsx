@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { membershipFee } from "@/content/site";
+import { feeText, membershipFee } from "@/content/site";
 
 /** رسوم الانتساب + أرقام الدفع، مع نسخ بلمسة */
 export function FeeBox({ compact = false }: { compact?: boolean }) {
@@ -19,10 +19,10 @@ export function FeeBox({ compact = false }: { compact?: boolean }) {
   return (
     <div className={`rounded-3xl border border-gold/40 bg-gold-soft/25 ${compact ? "p-4" : "p-6"}`}>
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-sm font-semibold text-ink/70">رسوم الانتساب</p>
-        <p className="font-display text-2xl font-black text-brand" dir="ltr">
-          {membershipFee.amount} <span className="text-sm font-bold">{membershipFee.currency}</span>
+        <p className="text-sm font-semibold text-ink/70">
+          رسوم الانتساب <span className="text-xs font-normal text-ink/45">· للموسم كاملًا</span>
         </p>
+        <p className="font-display text-2xl font-black text-brand">{feeText}</p>
       </div>
       <ul className="mt-3 grid grid-cols-2 gap-2">
         {membershipFee.methods.map((m) => (
