@@ -4,17 +4,26 @@ import { cookies } from "next/headers";
 
 /**
  * عميل Supabase Auth على الخادم (جلسة القائد في كعكات httpOnly).
- * المفتاح المستخدم هو المفتاح العام (publishable)، ولا يُرسل إلى المتصفح أصلًا.
+ * يفضَّل المفتاح العام (publishable)، وإن لم يُضبط في الاستضافة نستعمل المفتاح السري الموجود أصلًا:
+ * كلاهما يبقى على الخادم ولا يُرسل إلى المتصفح، وهذا العميل لا يستدعي إلا خدمة الدخول.
  */
-const AUTH_VARS = ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SERVICE_ROLE_KEY"] as const;
+export function authKey() {
+  return (
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY
+  );
+}
 
 /** أسماء المتغيرات الناقصة على الخادم (الأسماء فقط، لا القيم) */
-export const missingAuthVars = () => AUTH_VARS.filter((k) => !process.env[k]);
-export const authConfigured = () => missingAuthVars().length === 0;
+export const missingAuthVars = () => (["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"] as const).filter((k) => !process.env[k]);
+export const authConfigured = () => missingAuthVars().length === 0 && Boolean(authKey());
 
 export async function authClient() {
   const store = await cookies();
-  return createServerClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+  return createServerClient(process.env.SUPABASE_URL!, authKey()!, {
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {

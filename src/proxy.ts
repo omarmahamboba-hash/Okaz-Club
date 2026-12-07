@@ -39,7 +39,13 @@ export async function proxy(request: NextRequest) {
 async function refreshAdminSession(request: NextRequest) {
   let response = NextResponse.next({ request });
   const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY;
+  // نفس ترتيب authKey() في lib/supabase-auth.ts: المفتاح العام إن وُجد، وإلا السري (يبقى على الخادم)
+  const key =
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return response;
 
   const supabase = createServerClient(url, key, {
