@@ -54,9 +54,20 @@ export const membershipSchema = membershipFields
 export type MembershipInput = z.infer<typeof membershipSchema>;
 export type FieldErrors = Partial<Record<keyof z.input<typeof membershipFields>, string>>;
 
-export type Member = MembershipInput & { id: string; createdAt: string };
+export type Member = MembershipInput & {
+  id: string;
+  createdAt: string;
+  /** رمز التحقق المطبوع على البطاقة (يأتي من الخادم) */
+  code?: string;
+  /** مفتاح المتابعة السري: موجود فقط على الجهاز الذي سجّل منه */
+  token?: string;
+  /** حالة العضوية كما عُرفت عند استرجاع البطاقة من جهاز آخر */
+  memberStatus?: "pending" | "review" | "approved" | "card_delivered";
+};
 
 export type JoinState =
   | { status: "idle" }
   | { status: "error"; message: string; fieldErrors?: FieldErrors; values?: Record<string, string> }
-  | { status: "success"; member: Member & { token: string } };
+  | { status: "success"; member: Member & { token: string; code: string } }
+  /** الرقم مسجّل والاسم مطابق: نعرض بطاقته بدل تسجيل ثانٍ */
+  | { status: "existing"; member: Member & { code: string } };

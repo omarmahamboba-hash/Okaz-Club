@@ -1,9 +1,10 @@
 "use client";
 
 import { useDeferredValue, useMemo, useOptimistic, useState, useTransition } from "react";
-import { Check, CheckCircle2, ChevronDown, Circle, Copy, Download, ImageIcon, Search, X } from "lucide-react";
+import { BadgeCheck, Check, CheckCircle2, ChevronDown, Circle, Copy, Download, ImageIcon, Search, Users, X } from "lucide-react";
 import { club, committees, departmentCode, departmentGroups, departments, feeText, formatPhone } from "@/content/site";
 import type { MemberRecord, MemberStatus } from "@/lib/registrations";
+import { duplicateNames, indexMember, matchMember, type Match } from "@/lib/member-search";
 
 const STATUSES = ["pending", "review", "approved", "card_delivered"] as const;
 const STATUS_TONE: Record<MemberStatus, string> = {
@@ -22,22 +23,28 @@ const known = new Set<string>(departments);
 const fmtDate = (iso: string) =>
   new Intl.DateTimeFormat("ar-u-nu-latn", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: "Africa/Nouakchott" }).format(new Date(iso));
 
-export function MembersTable({ members, initialStatus = "" }: { members: MemberRecord[]; initialStatus?: string }) {
+export function MembersTable({ members, codes = {}, initialStatus = "" }: { members: MemberRecord[]; codes?: Record<string, string>; initialStatus?: string }) {
   const [q, setQ] = useState("");
   const query = useDeferredValue(q); // الكتابة تبقى سلسة حتى مع قائمة طويلة
   const [dept, setDept] = useState("");
   const [com, setCom] = useState("");
   const [status, setStatus] = useState<"" | MemberStatus>((STATUSES as readonly string[]).includes(initialStatus) ? (initialStatus as MemberStatus) : "");
 
-  const base = useMemo(() => {
-    const t = query.trim().toLowerCase().replace(/\s+/g, "");
-    return members.filter(
-      (m) =>
-        (!t || m.fullName.toLowerCase().replace(/\s+/g, "").includes(t) || m.phone.includes(t) || m.id.includes(t)) &&
-        (!dept || (dept === OTHER ? !known.has(m.department) : m.department === dept)) &&
-        (!com || m.committee === com),
-    );
-  }, [members, query, dept, com]);
+  // فهرس البحث يُبنى مرة واحدة، والبحث يرتّب الأقرب أولًا
+  const docs = useMemo(() => new Map(members.map((m) => [m.id, indexMember(m, codes[m.id])])), [members, codes]);
+  const dups = useMemo(() => duplicateNames(members), [members]);
+  const { base, matches } = useMemo(() => {
+    const matches = new Map<string, Match>();
+    const list = members.filter((m) => {
+      if (dept && (dept === OTHER ? known.has(m.department) : m.department !== dept)) return false;
+      if (com && m.committee !== com) return false;
+      const hit = matchMember(docs.get(m.id)!, query);
+      if (hit) matches.set(m.id, hit);
+      return Boolean(hit);
+    });
+    if (query.trim()) list.sort((a, b) => matches.get(b.id)!.score - matches.get(a.id)!.score);
+    return { base: list, matches };
+  }, [members, docs, query, dept, com]);
 
   const counts = useMemo(
     () => Object.fromEntries([["", base.length], ...STATUSES.map((st) => [st, base.filter((m) => m.status === st).length])]) as Record<"" | MemberStatus, number>,
@@ -68,7 +75,7 @@ export function MembersTable({ members, initialStatus = "" }: { members: MemberR
           <label className="relative">
             <span className="sr-only">بحث</span>
             <Search className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-ink/40" />
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="اسم، هاتف، أو رقم تسلسلي" className={`${ctl} pr-11`} />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="اسم، هاتف، رقم تسلسلي، أو رمز البطاقة" className={`${ctl} pr-11`} />
           </label>
           <div className="grid grid-cols-2 gap-2 sm:contents">
             <select value={dept} onChange={(e) => setDept(e.target.value)} className={ctl} aria-label="التخصص">
@@ -133,7 +140,7 @@ export function MembersTable({ members, initialStatus = "" }: { members: MemberR
       ) : (
         <ul className="divide-y divide-brand/8 overflow-hidden rounded-3xl border border-brand/10 bg-paper">
           {filtered.map((m) => (
-            <MemberRow key={m.id} m={m} />
+            <MemberRow key={m.id} m={m} cardCode={codes[m.id]} byCode={matches.get(m.id)?.by === "code"} twins={dups.get(m.id)} />
           ))}
         </ul>
       )}
@@ -144,7 +151,7 @@ export function MembersTable({ members, initialStatus = "" }: { members: MemberR
   );
 }
 
-function MemberRow({ m }: { m: MemberRecord }) {
+function MemberRow({ m, cardCode, byCode, twins }: { m: MemberRecord; cardCode?: string; byCode?: boolean; twins?: string[] }) {
   const [, start] = useTransition();
   // تحديث فوري في الواجهة، ثم الحفظ في الخلفية
   const [status, setStatus] = useOptimistic(m.status);
@@ -181,6 +188,16 @@ function MemberRow({ m }: { m: MemberRecord }) {
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="min-w-0 flex-1 touch-manipulation text-start">
           <p className="flex items-center gap-2 font-semibold text-ink">
             <span className="truncate">{m.fullName}</span>
+            {byCode && (
+              <span title="رمز البطاقة صحيح" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#1f8f4e]/12 px-2 py-px text-[10px] font-bold text-[#1f8f4e]">
+                <BadgeCheck className="size-3" /> بطاقة أصلية
+              </span>
+            )}
+            {twins && (
+              <span title={`الاسم نفسه مسجّل أيضًا برقم ${twins.join("، ")}`} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gold/25 px-2 py-px text-[10px] font-bold text-ochre">
+                <Users className="size-3" /> اسم مكرر
+              </span>
+            )}
             {code && (
               <span dir="ltr" className="shrink-0 rounded-md bg-brand/8 px-1.5 py-px font-mono text-[10px] font-bold tracking-wider text-brand">
                 {code}
@@ -222,6 +239,14 @@ function MemberRow({ m }: { m: MemberRecord }) {
             <Info label="التخصص">{m.department}</Info>
             <Info label="المستوى">{m.level}</Info>
             <Info label="تاريخ التسجيل">{fmtDate(m.createdAt)}</Info>
+            {cardCode && (
+              <Info label="رمز البطاقة">
+                <span dir="ltr" className="font-mono font-bold tracking-wider">
+                  {cardCode.slice(0, 4)}-{cardCode.slice(4)}
+                </span>
+              </Info>
+            )}
+            {twins && <Info label="اسم مكرر مع">{twins.join("، ")}</Info>}
             {m.reviewedBy && <Info label="راجع الدفع">{m.reviewedBy.split("@")[0]}</Info>}
             {m.reviewNote && m.status === "pending" && <Info label="سبب الرفض">{m.reviewNote}</Info>}
             {m.skills && (

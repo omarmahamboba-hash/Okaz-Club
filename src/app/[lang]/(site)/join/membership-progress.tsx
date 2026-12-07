@@ -33,14 +33,19 @@ async function compress(file: File): Promise<Blob> {
   }
 }
 
-export function MembershipProgress({ member, onStatus }: { member: Member & { token?: string }; onStatus?: (s: Status) => void }) {
+export function MembershipProgress({ member, onStatus, onCode }: { member: Member; onStatus?: (s: Status) => void; onCode?: (code: string) => void }) {
   const { lang, t } = useI18n();
   const token = member.token;
+  // في مرجع: لا نعيد جلب الحالة كلما تغيّرت الدالة
+  const codeRef = useRef({ code: member.code, onCode });
+  useEffect(() => {
+    codeRef.current = { code: member.code, onCode };
+  });
   const [progress, setProgress] = useState<Progress | null>(null);
   const [problem, setProblem] = useState<string | null>(token ? null : "legacy");
 
   // البطاقة فوقنا تحتاج الحالة: لتُختم حين يُقبل الدفع
-  const status = progress?.status;
+  const status = progress?.status ?? (token ? undefined : member.memberStatus);
   useEffect(() => {
     if (status) onStatus?.(status);
   }, [status, onStatus]);
@@ -51,6 +56,7 @@ export function MembershipProgress({ member, onStatus }: { member: Member & { to
     if (r.ok) {
       setProgress(r.progress);
       setProblem(null);
+      if (r.code && r.code !== codeRef.current.code) codeRef.current.onCode?.(r.code);
     } else if (r.gone) setProblem("gone");
   }, [member.id, token]);
 
@@ -68,6 +74,35 @@ export function MembershipProgress({ member, onStatus }: { member: Member & { to
   }, [progress?.status, refresh]);
 
   const help = whatsappLink(contacts[0].wa, fill(t.progress.helpMessage, { id: member.id, name: member.fullName }));
+
+  // بطاقة استُرجعت على جهاز آخر: نعرض الحالة كما هي، والإثبات يُرفع من جهاز التسجيل أو عبر الفريق
+  if (problem === "legacy" && member.memberStatus) {
+    const s = member.memberStatus;
+    return (
+      <div className="space-y-3 rounded-3xl border border-brand/10 bg-paper p-5">
+        {s === "approved" || s === "card_delivered" ? (
+          <Headline icon={<PartyPopper className="size-6" />} tone="green" title={s === "approved" ? t.progress.approvedTitle : t.progress.deliveredTitle}>
+            {s === "approved" ? <>{t.progress.approvedText} <b dir="ltr">{member.id}</b>.</> : fill(t.progress.deliveredText, { season: club.season })}
+          </Headline>
+        ) : s === "review" ? (
+          <Headline icon={<Hourglass className="size-6" />} tone="gold" title={t.progress.reviewTitle}>
+            {t.progress.reviewText}
+          </Headline>
+        ) : (
+          <>
+            <Headline icon={<Clock3 className="size-6" />} tone="gold" title={t.progress.pendingTitle}>
+              {t.progress.pendingText} <b dir="ltr">{member.id}</b>.
+            </Headline>
+            <FeeBox compact />
+            <p className="text-xs leading-6 text-ink/55">{t.result.otherDevice}</p>
+          </>
+        )}
+        <a href={help} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-full bg-[#1f8f4e] py-3 font-bold text-white">
+          <WhatsAppIcon className="size-5" /> {t.progress.contactTeam}
+        </a>
+      </div>
+    );
+  }
 
   if (problem) {
     return (
@@ -185,13 +220,17 @@ function PayStep({ member, token, note, onUploaded }: { member: Member; token: s
   return (
     <div className="space-y-4">
       {note && (
-        <div role="alert" className="flex items-start gap-2.5 rounded-2xl bg-sienna/10 p-3.5 text-sm text-brand-deep">
-          <AlertCircle className="mt-0.5 size-5 shrink-0" />
-          <p>
-            <b>{t.progress.rejected}</b> <bdi>{note}</bdi>
-            {/[.!؟]$/.test(note) ? " " : ". "}
-            {t.progress.uploadAgain}
+        <div role="alert" className="overflow-hidden rounded-2xl ring-1 ring-sienna/30">
+          <p className="flex items-center gap-2 bg-sienna px-4 py-2.5 font-display font-bold text-cream">
+            <AlertCircle className="size-5 shrink-0" /> {t.progress.rejectedTitle}
           </p>
+          <div className="space-y-1.5 bg-sienna/8 px-4 py-3 text-sm leading-7">
+            <p className="text-ink/60">{t.progress.rejectedLead}</p>
+            <p className="rounded-xl bg-paper px-3 py-2 font-semibold text-ink">
+              «<bdi>{note}</bdi>»
+            </p>
+            <p className="font-semibold text-brand-deep">{t.progress.rejectedFix}</p>
+          </div>
         </div>
       )}
 

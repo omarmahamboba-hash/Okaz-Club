@@ -4,6 +4,7 @@ import { forwardRef } from "react";
 import { Lalezar } from "next/font/google";
 import { cardContacts, club } from "@/content/site";
 import type { Member } from "@/lib/membership";
+import { QrCode } from "@/components/qr";
 
 /** خط العنوان الثقيل كما في البطاقة الرسمية */
 const display = Lalezar({ subsets: ["arabic"], weight: "400", display: "swap", preload: false });
@@ -29,6 +30,12 @@ type CardProps = {
   /** تشغيل حركة الختم (أول مرة فقط) */
   stampMotion?: boolean;
 };
+
+/** رابط صفحة التحقق الذي يحمله رمز QR */
+export function verifyUrl(id: string, code: string) {
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  return `${origin}/verify?n=${id}&c=${code}`;
+}
 
 export const MemberCard = forwardRef<HTMLDivElement, CardProps>(function MemberCard({ member, verified = false, stampMotion = false }, ref) {
   const rows: [string, string, boolean?][] = [
@@ -124,6 +131,9 @@ export const MemberCard = forwardRef<HTMLDivElement, CardProps>(function MemberC
         </p>
       </div>
 
+      {/* رمز التحقق: لا يُحسب إلا بسرّ الخادم، ويفتح صفحة تعرض الاسم الحقيقي وحالة العضوية */}
+      {member.code && <VerifyBlock id={member.id} code={member.code} />}
+
       {verified && <VerifiedStamp animate={stampMotion} />}
 
       <div className="absolute text-center font-display font-bold text-white" style={{ top: u(1392), left: u(52), width: u(190), fontSize: u(31) }}>
@@ -143,6 +153,22 @@ export const MemberCard = forwardRef<HTMLDivElement, CardProps>(function MemberC
     </div>
   );
 });
+
+function VerifyBlock({ id, code }: { id: string; code: string }) {
+  return (
+    <div className="absolute flex flex-col items-center" style={{ top: u(352), right: u(104), width: u(232) }}>
+      <div className="bg-white" style={{ padding: u(10), borderRadius: u(18), border: `${u(3)} solid ${BROWN}` }}>
+        <QrCode value={verifyUrl(id, code)} color="#1a0c04" className="block" style={{ width: u(176), height: u(176) }} />
+      </div>
+      <p className="font-serif font-bold whitespace-nowrap" style={{ marginTop: u(8), fontSize: u(21), lineHeight: u(30), color: BROWN }}>
+        رمز التحقق
+      </p>
+      <p dir="ltr" className="font-mono font-bold whitespace-nowrap tabular-nums" style={{ fontSize: u(27), lineHeight: u(34), letterSpacing: u(2) }}>
+        {code.slice(0, 4)}-{code.slice(4)}
+      </p>
+    </div>
+  );
+}
 
 const STAMP = "#1d6b3f";
 

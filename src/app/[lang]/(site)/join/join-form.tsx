@@ -3,8 +3,8 @@
 import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, Check, CheckCircle2, Download, Loader2, Share2, UserPlus } from "lucide-react";
-import { joinClub } from "./actions";
+import { AlertCircle, ArrowLeft, Check, CheckCircle2, Download, IdCard, Loader2, Share2, ShieldCheck, UserPlus } from "lucide-react";
+import { joinClub, recoverCard } from "./actions";
 import { committees, departmentGroups, levels } from "@/content/site";
 import { fill, label } from "@/i18n";
 import { useI18n } from "@/i18n/provider";
@@ -41,10 +41,22 @@ export function JoinForm() {
 
   if (!ready) return <div className="min-h-[40rem] rounded-[2rem] bg-parchment/50" aria-hidden />;
 
+  const keep = (m: Member) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(m));
+    } catch {}
+  };
+
   if (member) {
     return (
       <MemberResult
         member={member}
+        onCode={(code) => {
+          // بطاقات سُجّلت قبل إضافة الرمز: يصلها من الخادم ويُحفظ معها
+          const { justJoined: _j, existing: _e, ...plain } = member as Member & { justJoined?: boolean; existing?: boolean };
+          keep({ ...plain, code });
+          setMember((m) => (m ? { ...m, code } : m));
+        }}
         onAnother={() => {
           localStorage.removeItem(STORAGE_KEY);
           setMember(null);
@@ -57,18 +69,65 @@ export function JoinForm() {
   return (
     <FormInner
       key={round}
-      onSuccess={(m) => {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(m));
-        } catch {}
-        setMember({ ...m, justJoined: true } as Member);
+      onSuccess={(m, existing) => {
+        keep(m);
+        setMember({ ...m, ...(existing ? { existing: true } : { justJoined: true }) } as Member);
         window.scrollTo({ top: 0, behavior: "smooth" });
       }}
     />
   );
 }
 
-function FormInner({ onSuccess }: { onSuccess: (m: Member) => void }) {
+function FormInner({ onSuccess }: { onSuccess: (m: Member, existing?: boolean) => void }) {
+  const [recovering, setRecovering] = useState(false);
+  if (recovering) return <RecoverPanel onFound={(m) => onSuccess(m, true)} onBack={() => setRecovering(false)} />;
+  return <JoinFields onSuccess={onSuccess} onRecover={() => setRecovering(true)} />;
+}
+
+/** «سجّلت من قبل؟»: البطاقة تُعرض بالرقم والاسم معًا، ولا يُنشأ تسجيل ثانٍ */
+function RecoverPanel({ onFound, onBack }: { onFound: (m: Member) => void; onBack: () => void }) {
+  const [state, action, pending] = useActionState(recoverCard, initial);
+  const { t } = useI18n();
+  const te = useErrorText();
+  useEffect(() => {
+    if (state.status === "existing") onFound(state.member);
+  }, [state, onFound]);
+  const err = state.status === "error" ? state : null;
+  const v = err?.values ?? {};
+
+  return (
+    <div className="animate-rise rounded-[2rem] border border-brand/10 bg-paper p-6 shadow-[0_30px_80px_-40px_rgb(71_35_25/0.45)] sm:p-9">
+      <p className="font-display text-xl font-bold text-ink">{t.recover.title}</p>
+      <p className="mt-1 mb-6 text-sm leading-7 text-ink/60">{t.recover.lead}</p>
+      {err && !err.fieldErrors && (
+        <div role="alert" className="mb-5 flex items-start gap-3 rounded-2xl border border-sienna/25 bg-sienna/10 p-4 text-sm text-brand-deep">
+          <AlertCircle className="mt-0.5 size-5 shrink-0" />
+          <p>{te(err.message)}</p>
+        </div>
+      )}
+      <form action={action} key={JSON.stringify(v)} noValidate className="space-y-5">
+        <Field label={t.form.phone} name="r-phone" error={te(err?.fieldErrors?.phone)}>
+          <div className="relative">
+            <WhatsAppIcon className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-[#1f8f4e]" />
+            <input id="r-phone" name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" required dir="ltr" defaultValue={v.phone} placeholder="41 23 45 67" className={`${inputCls(err?.fieldErrors?.phone)} tabular-nums ltr:pl-12 rtl:pr-12 rtl:text-right`} />
+          </div>
+        </Field>
+        <Field label={t.form.fullName} name="r-name" error={te(err?.fieldErrors?.fullName)}>
+          <input id="r-name" name="fullName" type="text" autoComplete="name" required maxLength={80} defaultValue={v.fullName} placeholder={t.form.fullNamePlaceholder} className={inputCls(err?.fieldErrors?.fullName)} />
+        </Field>
+        <button disabled={pending} className="flex w-full items-center justify-center gap-2 rounded-full bg-brand py-4 font-display font-bold text-cream transition hover:bg-brand-deep active:scale-[0.99] disabled:opacity-70">
+          {pending ? <Loader2 className="size-5 animate-spin" /> : <IdCard className="size-5" />}
+          {t.recover.submit}
+        </button>
+      </form>
+      <button type="button" onClick={onBack} className="mx-auto mt-4 block text-sm font-semibold text-ink/55 hover:text-brand">
+        {t.recover.back}
+      </button>
+    </div>
+  );
+}
+
+function JoinFields({ onSuccess, onRecover }: { onSuccess: (m: Member, existing?: boolean) => void; onRecover: () => void }) {
   const [state, action, pending] = useActionState(joinClub, initial);
   const { t, href } = useI18n();
   const te = useErrorText();
@@ -81,6 +140,7 @@ function FormInner({ onSuccess }: { onSuccess: (m: Member) => void }) {
 
   useEffect(() => {
     if (state.status === "success") onSuccess(state.member);
+    if (state.status === "existing") onSuccess(state.member, true);
     if (state.status === "error") {
       setErrors(state.fieldErrors ?? {});
       const first = state.fieldErrors && Object.keys(state.fieldErrors)[0];
@@ -112,6 +172,9 @@ function FormInner({ onSuccess }: { onSuccess: (m: Member) => void }) {
 
   return (
     <div className="rounded-[2rem] border border-brand/10 bg-paper p-6 shadow-[0_30px_80px_-40px_rgb(71_35_25/0.45)] sm:p-9">
+      <button type="button" onClick={onRecover} className="mb-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-parchment/70 px-4 py-3 text-sm font-semibold text-brand ring-1 ring-brand/10 transition hover:bg-sand">
+        <IdCard className="size-4" /> {t.recover.link}
+      </button>
       {err && !hasFieldErrors && (
         <div ref={alertRef} role="alert" className="mb-6 flex items-start gap-3 rounded-2xl border border-sienna/25 bg-sienna/10 p-4 text-sm text-brand-deep">
           <AlertCircle className="mt-0.5 size-5 shrink-0" />
@@ -255,7 +318,7 @@ function Field({ label, name, optional, error, children }: { label: string; name
   );
 }
 
-function MemberResult({ member, onAnother }: { member: Member & { justJoined?: boolean; token?: string }; onAnother: () => void }) {
+function MemberResult({ member, onAnother, onCode }: { member: Member & { justJoined?: boolean; existing?: boolean }; onAnother: () => void; onCode: (code: string) => void }) {
   const { t } = useI18n();
   const cardRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState<"save" | "share" | null>(null);
@@ -336,24 +399,38 @@ function MemberResult({ member, onAnother }: { member: Member & { justJoined?: b
         <CheckCircle2 className="mt-0.5 size-7 shrink-0 text-[#1f8f4e]" />
         <div>
           <p className="font-display text-lg font-bold text-ink">
-            {fill(member.justJoined ? t.result.welcomeNew : t.result.welcomeBack, { name: firstName })}
+            {fill(member.existing ? t.result.existingTitle : member.justJoined ? t.result.welcomeNew : t.result.welcomeBack, { name: firstName })}
           </p>
           <p className="mt-1 text-sm leading-6 text-ink/65">
+            {member.existing && <>{t.result.existingLead} </>}
             {t.result.serial}{" "}
             <b dir="ltr" className="font-mono text-ink">
               {member.id}
             </b>
-            . {t.result.nextStep}
+            {!member.existing && <>. {t.result.nextStep}</>}
           </p>
         </div>
       </div>
 
       <div className="mx-auto max-w-md">
-        <MembershipProgress member={member} onStatus={onStatus} />
+        <MembershipProgress member={member} onStatus={onStatus} onCode={onCode} />
       </div>
 
       <p className="mx-auto max-w-md pt-2 text-sm font-bold text-ink">{t.result.yourCard}</p>
       <LivingCard ref={cardRef} member={member} verified={verified} celebrate={celebrate} />
+      {member.code && (
+        <div className="mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-parchment/70 px-4 py-3 ring-1 ring-brand/10">
+          <ShieldCheck className="size-6 shrink-0 text-[#1f8f4e]" />
+          <p className="min-w-0 flex-1 text-xs leading-5 text-ink/60">
+            <b className="text-ink">{t.result.code}: </b>
+            <b dir="ltr" className="font-mono text-sm tracking-wider text-brand">
+              {member.code.slice(0, 4)}-{member.code.slice(4)}
+            </b>
+            <br />
+            {t.result.codeHint}
+          </p>
+        </div>
+      )}
 
       <div className="mx-auto grid max-w-md gap-2.5 sm:grid-cols-2">
         <button

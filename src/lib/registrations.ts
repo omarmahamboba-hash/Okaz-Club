@@ -146,6 +146,26 @@ export async function saveRegistration(input: MembershipInput): Promise<Member &
 
 /* ---------- جانب المنتسب ---------- */
 
+/** صاحب الرقم (لاسترجاع البطاقة بعد التحقق من الاسم في الإجراء) */
+export async function findByPhone(phone: string): Promise<MemberRecord | null> {
+  if (!supabase) return (await readLocal<MemberRecord>("members")).find((m) => m.phone === phone) ?? null;
+  const { data, error } = await supabase.from("members").select("*").eq("phone", phone).maybeSingle();
+  if (error) throw new StorageUnavailableError(error.message);
+  return data ? fromRow(data as Row) : null;
+}
+
+/** للتحقق العام من بطاقة: الاسم والحالة فقط، دون الهاتف أو المهارات */
+export async function cardHolder(id: string): Promise<{ id: string; fullName: string; committee: string; status: MemberStatus } | null> {
+  if (!/^\d{4,}$/.test(id)) return null;
+  if (!supabase) {
+    const m = (await readLocal<MemberRecord>("members")).find((x) => x.id === id);
+    return m ? { id: m.id, fullName: m.fullName, committee: m.committee, status: m.status } : null;
+  }
+  const { data, error } = await supabase.from("members").select("member_id, full_name, committee, status").eq("member_id", id).maybeSingle();
+  if (error) throw new StorageUnavailableError(error.message);
+  return data ? { id: data.member_id, fullName: data.full_name, committee: data.committee, status: data.status as MemberStatus } : null;
+}
+
 export async function getProgress(id: string, token: string): Promise<MemberProgress> {
   const r = await authorizedRow(id, token);
   return { status: r.status, reviewNote: r.review_note ?? null, proofUploadedAt: r.proof_uploaded_at ?? null };
